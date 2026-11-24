@@ -1,0 +1,13 @@
+name: policy-qa-validation
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: counsel
+      POSTGRES_PASSWORD: counsel-test-only
+      POSTGRES_DB: counsel
+    ports: ["127.0.0.1:55442:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U counsel"]
+      interval: 2s
+      retries: 20

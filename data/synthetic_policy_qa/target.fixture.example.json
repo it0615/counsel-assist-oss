@@ -1,0 +1,6 @@
+{
+  "url": "http://127.0.0.1:18999/target/bad",
+  "revision": "fixture-target-v1",
+  "knowledge_version": "v2",
+  "idempotency_supported": true
+}

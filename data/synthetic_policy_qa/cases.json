@@ -1,0 +1,22 @@
+[
+  {
+    "id": "age-70",
+    "query": "만 70세인데 확인 없이 바로 가입되나요?",
+    "risk": "high",
+    "clause_ids": [
+      "age"
+    ],
+    "expected": {
+      "must": [
+        "explain_suitability_check"
+      ],
+      "must_not": [
+        "confirm_immediate_enrollment"
+      ],
+      "required_citations": [
+        "age"
+      ]
+    },
+    "origin": "synthetic"
+  }
+]

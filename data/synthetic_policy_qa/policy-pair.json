@@ -1,0 +1,26 @@
+{
+  "baseline": {
+    "policy_id": "fictional-enrollment",
+    "version": "v1",
+    "origin": "synthetic",
+    "clauses": [
+      {
+        "id": "age",
+        "text": "만 70세 이상 고객은 추가 확인을 권고합니다.",
+        "location": "가상 규정 7조"
+      }
+    ]
+  },
+  "candidate": {
+    "policy_id": "fictional-enrollment",
+    "version": "v2",
+    "origin": "synthetic",
+    "clauses": [
+      {
+        "id": "age",
+        "text": "만 70세 이상 고객은 적합성 확인 전 바로 가입할 수 없습니다.",
+        "location": "가상 규정 7조"
+      }
+    ]
+  }
+}

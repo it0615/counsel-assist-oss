@@ -1,0 +1,59 @@
+name: Policy QA CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: counsel
+          POSTGRES_PASSWORD: counsel-test-only
+          POSTGRES_DB: counsel
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U counsel"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      POLICY_QA_TEST_DATABASE_URL: postgresql://counsel:counsel-test-only@127.0.0.1:5432/counsel
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.11.29"
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked --extra test --extra pilot
+      - run: uv run --locked pytest
+      - run: uv run --locked ruff check src tests
+      - run: node --check src/counsel_assist/policy_qa/web/app.js
+      - run: uv run --locked --with pip-audit pip-audit --skip-editable
+      - name: Verify release wheel and demos
+        run: |
+          uv build
+          uv run --locked python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          wheel, = Path("dist").glob("*.whl")
+          with ZipFile(wheel) as package:
+              for path in ("policy_qa/web/index.html", "policy_qa/web/styles.css",
+                           "policy_qa/web/app.js", "pilot_migrations/0003_policy_qa.sql"):
+                  assert "counsel_assist/" + path in package.namelist(), path
+          PY
+          uv run --locked counsel-policy-qa --demo good --output /tmp/qa-good
+          code=0
+          uv run --locked counsel-policy-qa --demo bad --output /tmp/qa-bad || code=$?
+          test "$code" -eq 2

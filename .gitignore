@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.env
+dist/
+build/
+*.egg-info/
+.DS_Store
+.cache/
+artifacts/
+runs/
+.ruff_cache/
+.playwright-cli/
+data/raw/
+data/normalized/
