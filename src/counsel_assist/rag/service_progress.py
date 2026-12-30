@@ -34,6 +34,7 @@ class ServiceProgress(BaseModel):
     external_identity_reported: bool = False
     closed: bool = False
     account: Literal["self", "other"] | None = None
+    account_changed: bool = False
     cancellation_paused: bool = False
 
     def done(self, step: Step) -> bool:
@@ -170,7 +171,7 @@ _LINKED_IDENTITY = re.compile(r"^(?:했(?:고|으며)|하고|한\s*뒤|한\s*다
 _RESULT_REFERENCE = re.compile(r"^(?:그\s*)?(?:액수|금액|결과|내용|여부)(?:은|는|도|까지|을|를)?")
 _QUERY_AND_READOUT = re.compile(
     r"(?:조회|확인|검토)\s*(?:하고|하여|해서|해)\s*(?:(?:해지\s*)?조건(?:을|은|도)?\s*)?"
-    r"(?:(?:고객|손님|상담자)(?:에게|님께|께|한테)?\s*)?$"
+    r"(?:(?:고객|손님|상담자)(?:에게|님께|께|한테)?\s*)?(?:(?:전부|다|모두)\s*)?$"
 )
 _CONFIRMED_READOUT = re.compile(
     r"(?:안내|설명|전달|고지)(?:를|을)?\s*받(?:고|아서|은\s*후)\s*"
@@ -321,7 +322,7 @@ def observe_clause(
         return
     if _REQUESTED.search(clause) and not _CONSENT.search(clause):
         return
-    if _CLOSED.search(clause):
+    if _CLOSED.search(clause) and not _OTHER.search(clause):
         work.closed = True
     if _IDENTITY_PENDING.search(clause) and not _OTHER.search(clause):
         work.record("identity", False, channel)
@@ -347,13 +348,18 @@ def observe_clause(
                     work.record("identity", True, channel)
                 observe_clause(work, remainder, topic, channel)
             return
+        if _OTHER.search(clause) and re.match(
+            r"하고\s*(?:(?:통화|전화|상담)(?:를|는|도)?\s*)?(?:끊었|마쳤|끝냈|종료했)", predicate
+        ):
+            work.external_identity_reported = True
+            return
         if predicate and not re.match(
             r"했|하였|하셨|해|받|됐|되|끝|마치|마쳤|마무리|못|안|하지|미|실패|전|예요|이에요|입니다|고요|[.!?]",
             predicate,
         ):
             return
         if _OTHER.search(clause):
-            if _outcome(segment) is True or re.match(r"하고\s*(?:끊었|마쳤|끝냈)", predicate):
+            if _outcome(segment) is True:
                 work.external_identity_reported = True
             return
         result = _outcome(segment)

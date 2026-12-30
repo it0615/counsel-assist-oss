@@ -7,7 +7,7 @@ Counsel Assist의 기존 정책 QA 실행기를 기반으로 한 첫 공개 릴�
 ## 1분 데모
 
 ```bash
-git clone https://github.com/it0615/counsel-assist-oss.git
+git clone --branch demo/telecom-session-evaluation https://github.com/it0615/counsel-assist-oss.git
 cd counsel-assist-oss
 uv sync --locked
 uv run --locked counsel-policy-qa-web --demo

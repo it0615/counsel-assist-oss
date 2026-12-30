@@ -804,6 +804,31 @@ def test_an_unresolved_decision_cannot_advance_to_registration():
     assert "동의" in combined(plans_for(state)[0])
 
 
+@pytest.mark.parametrize(
+    ("question", "goal"),
+    [
+        ("고객이 아직 동의하지 않았는데 지금 등록해도 괜찮을까요?", "cancel.lookup"),
+        ("동의는 못 받았어요. 여기서 접수할 수 있나요?", "cancel.proceed"),
+    ],
+)
+def test_registration_request_after_disclosure_prioritizes_consent(question, goal):
+    state = session()
+    submit(state, "인터넷 약정 종료일과 할인 반환금, 면제 조건을 조회했습니다.", goal="cancel.lookup")
+    submit(state, "해지 조건을 모두 설명해 드렸습니다.", channel="agent")
+    submit(state, question, goal=goal)
+    work = state.telco_context.work
+    assert work.done("disclosure") and not work.done("consent")
+    assert work.contract_parts == {"expiry"}
+    plan = plans_for(state)[0]
+    assert plan.id == "cancel_hold"
+    assert "동의" in plan.say and "보류" in plan.say
+    assert "조회" not in combined(plan) and "남은 기간" not in combined(plan)
+
+    submit(state, "접수 전에 남은 약정 기간은 얼마나 되는지 알려주세요.", goal="cancel.lookup")
+    assert "남은 기간" in plans_for(state)[0].say
+    assert not work.done("consent")
+
+
 def test_a_regional_report_is_preserved_when_only_the_next_step_changes():
     state = session()
     submit(state, "지금 소나무동인데 전화가 안 돼요.", goal="outage.next")
@@ -1019,3 +1044,99 @@ def test_an_installation_question_is_scoped_to_the_requested_contract():
     plan = plans_for(state)[0]
     assert "주소" in plan.say and "설치" in plan.say and "면제" in combined(plan)
     assert plan.needs_review
+
+
+def test_a_change_of_account_carries_the_requested_scope_but_not_the_previous_access():
+    state = session()
+    submit(state, "본인 인증을 마쳤습니다. 제 요금을 보고 싶어요.", goal="billing.account")
+    submit(state, "아버지 댁 회선이 떠 있네요. 우리 집 계약의 명세서로 바꿔 주세요.", goal="billing.account")
+    assert not state.telco_context.work.done("identity")
+    text = combined(plans_for(state)[0])
+    assert "회선" in text and "명의" in text and "조회 권한" in text
+    submit(state, "이번 회선은 본인 확인을 마쳤어요.", goal="billing.account")
+    assert "본인 확인 기록" in combined(plans_for(state)[0])
+
+
+@pytest.mark.parametrize("day", ["지난달 9일", "5월 23일"])
+def test_a_hypothetical_quote_uses_the_same_products_change_date(day):
+    state = session()
+    submit(state, f"{day}에 인터넷 요금제를 바꿨어요. 청구서에는 반영됐나요?", goal="billing.plan_change")
+    submit(state, "그날 인터넷을 해지했다면 얼마를 냈을지도 확인할 수 있나요?", goal="cancel.lookup")
+    plan = plans_for(state)[0]
+    assert day in plan.say and "기준" in plan.say and "조회" in plan.say
+    assert "희망일" not in plan.say and not state.telco_context.work.done("consent")
+    submit(state, "다른 회선인 TV는 그때 해지했다면요?", goal="cancel.lookup")
+    assert day not in combined(plans_for(state)[0])
+
+
+def test_a_recovered_shared_incident_keeps_both_services_for_the_next_report():
+    state = session()
+    submit(state, "안방 TV가 멈추면서 와이파이도 동시에 끊겨요.", goal="outage.next")
+    text = combined(plans_for(state)[0])
+    assert "TV" in text and "와이파이" in text and "공지" in text
+    submit(state, "모뎀을 껐다 켜니까 둘 다 정상이에요. 또 그러면 어떤 걸 적어 둘까요?", goal="outage.recurrence")
+    text = combined(plans_for(state)[0])
+    assert all(word in text for word in ("TV", "와이파이", "시각", "기록", "조치"))
+    assert "재부팅" not in text and "표시등" not in text
+    submit(state, "지금은 휴대폰 통화만 끊겨요.", goal="outage.next")
+    assert "TV" not in combined(plans_for(state)[0])
+
+
+def test_a_noncurrent_call_does_not_verify_the_current_account():
+    state = session()
+    submit(
+        state, "어제 전화로 본인 확인도 하고 통화를 마쳤어요. 그 기록으로 요금을 볼 수 있나요?",
+        goal="billing.account",
+    )
+    assert state.telco_context.work.external_identity_reported
+    assert not state.telco_context.work.done("identity")
+    assert "다른 채널" in combined(plans_for(state)[0])
+
+
+def test_a_reported_unchecked_fee_and_waiver_are_explicitly_incomplete():
+    state = session()
+    submit(state, "인터넷 해지 조건을 보려고요.", goal="cancel.lookup")
+    submit(state, "위약금과 면제 조건은 아직 확인 못 했어요. 어디에서 조회할 수 있나요?", goal="cancel.lookup")
+    for step in ("refund", "waiver"):
+        assert state.telco_context.work.reports[step].completed is False
+    assert not state.telco_context.work.lookup_complete
+
+
+def test_an_explicit_registration_request_after_disclosure_keeps_the_original_quote():
+    state = session()
+    submit(state, "인터넷 약정 만료일과 위약금, 면제 조건을 확인하고 안내했어요.", goal="cancel.lookup")
+    submit(state, "말씀하신 조건으로 해지 접수를 해 주세요.", goal="cancel.lookup")
+    work = state.telco_context.work
+    assert work.done("disclosure") and work.done("consent")
+    text = combined(plans_for(state)[0])
+    assert "공식 절차" in text and "동의 기록" in text
+    assert "남은 기간" not in text and "접수가 완료" not in text
+    submit(state, "두 번째 회선은 약정이 얼마나 남았나요?", goal="cancel.lookup")
+    assert not state.telco_context.work.done("consent")
+
+
+def test_a_retained_service_does_not_replace_the_requested_contract():
+    state = session()
+    submit(
+        state, "TV가 두 대인데 안방에 있는 것만 해지할게요. 거실 TV는 계속 쓰겠습니다.",
+        goal="cancel.lookup",
+    )
+    assert state.telco_context.service("cancel") == "안방 TV"
+    assert "안방 TV" in plans_for(state)[0].say
+    submit(state, "거실 TV도 해지 조건을 봐 주세요.", goal="cancel.lookup")
+    assert state.telco_context.service("cancel") == "거실 TV"
+
+
+def test_network_switching_does_not_make_the_mobile_device_a_fixed_line_incident():
+    state = session()
+    submit(state, "와이파이와 휴대전화 테더링을 번갈아 써도 폰 인터넷은 끊겨요.", goal="outage.next")
+    assert state.telco_context.service("outage") == "휴대폰"
+    assert "단말" in combined(plans_for(state)[0])
+
+
+def test_a_conditional_registration_request_cannot_supply_consent():
+    state = session()
+    submit(state, "해지 조건을 조회하고 전부 설명드렸습니다.", goal="cancel.lookup")
+    submit(state, "만약 고객이 해지 신청해 주세요라고 했다면 어떻게 해요?", goal="cancel.proceed")
+    assert not state.telco_context.work.done("consent")
+    assert "보류" in combined(plans_for(state)[0])

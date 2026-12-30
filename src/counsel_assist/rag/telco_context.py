@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pydantic import BaseModel, Field
 
 from .outage_progress import OutageProgress, update_outage_progress
-from .reported_facts import BILL_ITEM, ReportedFacts
+from .reported_facts import BILL_ITEM, MonthDay, ReportedFacts
 from .service_progress import (
     Channel, ServiceProgress, Step, account_scopes, condition_fields, observe_clause, report_clauses,
 )
@@ -45,6 +45,16 @@ _SCOPE = re.compile(
     r"|태블릿(?:\s*PC)?|아이패드|스마트\s*워치|데이터\s*전용\s*회선)",
     re.IGNORECASE,
 )
+_ROOM = r"(?:작은방|큰방|거실|안방|침실|방)"
+_ROOM_SELECTION = re.compile(
+    rf"(?P<room>{_ROOM})(?:에\s*(?:있는|설치된)|의)?\s*(?:것|거|쪽|한\s*대|TV)?만\s*(?:해지|끊|정리|빼)",
+    re.IGNORECASE,
+)
+_KEEP_SERVICE = re.compile(
+    r"(?:그대로|계속|유지|남겨|살려|두고|그냥\s*쓰|해지하지\s*않|끊지\s*않)"
+)
+_SIMULTANEOUS = re.compile(r"같이|동시에|함께|둘\s*다|둘\s*모두|양쪽|때마다|(?:랑|과|와|및)\s+")
+_WIRELESS = re.compile(r"와이파이|무선\s*인터넷|wi[\s-]?fi", re.IGNORECASE)
 _LOCATION = re.compile(
     r"(?<![가-힣])(?:(?:서울|대전|부산|대구|광주|인천|울산|세종)\s+)?"
     r"[가-힣]{1,8}(?:동|구|역|(?:시|군|읍|면)(?=에서|으?로|쪽))"
@@ -83,6 +93,7 @@ _PROCEED = re.compile(
     r"(?:해지|접수|등록)(?:할\s*게요|해\s*주세요|를?\s*(?:신청|접수|진행)해\s*주세요)"
     r"|(?:신청|접수|진행)(?:을|를)?\s*(?:해\s*주세요|부탁드려요|하겠습니다)"
 )
+_CHANGE_REFERENCE = re.compile(r"(?:그날|그\s*때|당시|그\s*시점|변경일|변경한\s*날).{0,24}(?:해지|끊)")
 _RESOLVE = re.compile(
     r"다시\s*(?:돼요|됩니다|되네요|됐어요)|"
     r"(?:잘|다시|정상적으로)\s*들(?:려요|립니다|리네요|려서)|"
@@ -156,6 +167,33 @@ def _service(text: str) -> str | None:
     return f"{qualifier} TV".strip()
 
 
+def _cancellation_service(clause: str, previous: str | None) -> str | None:
+    """A product being retained is not a new target for the cancellation quote."""
+    product = _service(clause)
+    if _KEEP_SERVICE.search(clause) and not re.search(r"(?:만|을|를)\s*(?:해지|끊|빼|정리)", clause):
+        return None
+    room = _ROOM_SELECTION.search(clause)
+    if room and (product or previous or "").endswith("TV"):
+        return f"{room['room']} TV"
+    return product
+
+
+def _affected_services(text: str) -> str | None:
+    """Keep simultaneous symptoms together without treating Wi-Fi as a billed plan."""
+    if not _SIMULTANEOUS.search(text) or re.search(r"테더링|휴대폰|스마트폰|모바일|단말|[45]G|LTE", text):
+        return None
+    products = [
+        product for match in _SCOPE.finditer(text)
+        if (product := _service(match.group())) and product != "휴대폰"
+    ]
+    if _WIRELESS.search(text):
+        products.append("와이파이")
+    targets = list(dict.fromkeys(products))
+    if len(targets) == 2:
+        return ", ".join(targets)
+    return None
+
+
 def _scheduled_date(text: str) -> str | None:
     for clause in reversed(re.split(r"[.!?\n]+", text)):
         date = (
@@ -178,6 +216,7 @@ class TelcoContext(BaseModel):
     billing_seen: set[str] = Field(default_factory=set)
     plan_change_date: str | None = None
     cancel_date: str | None = None
+    hypothetical_quote: MonthDay | None = None
     lookup_only: bool = False
     outage_location: str | None = None
     outage_site: str | None = None
@@ -188,9 +227,12 @@ class TelcoContext(BaseModel):
 
     def service(self, topic: str) -> str | None:
         value = self.scope.get(topic)
-        if topic == "billing" and value and ", " in value:
+        if topic in {"billing", "outage"} and value and ", " in value:
             products = value.split(", ")
-            if len(products) == 2 and all(_service(product) == product for product in products):
+            if len(products) == 2 and all(
+                _service(product) == product or (topic == "outage" and product == "와이파이")
+                for product in products
+            ):
                 return value
         return value if value and _service(value) == value else None
 
@@ -239,6 +281,8 @@ class TelcoContext(BaseModel):
                 facts["고객이 말한 이사 또는 해지 시점"] = self.cancel_date
             if self.reported.cancellation_date:
                 facts["고객이 말한 해지 희망일"] = str(self.reported.cancellation_date)
+            if self.hypothetical_quote:
+                facts["상품 변경일 기준으로 요청한 조건 비교"] = str(self.hypothetical_quote)
             if self.lookup_only:
                 facts["요청 범위"] = "조건 조회만, 해지 처리 동의 없음"
         if self.topic == "outage":
@@ -267,6 +311,7 @@ def update_work(context: TelcoContext, text: str, topic: str, channel: Channel) 
     """Bind each report to the service, requested date and region at that point."""
     active = topic
     preceding_fields: list[Step] = []
+    context.work.account_changed = False
     for clause in report_clauses(text):
         mentioned = select_topic(clause, active, context.previous_topic)
         if mentioned != "unknown":
@@ -276,11 +321,13 @@ def update_work(context: TelcoContext, text: str, topic: str, channel: Channel) 
                 context.work.account is not None or account == "other"
             ):
                 # Account-specific facts cannot follow a change of account holder.
+                context.work.account_changed = context.work.account is not None
                 context.work.reports.pop("identity", None)
                 context.work.external_identity_reported = False
                 context.work.invalidate_terms(same_contract=False)
                 context.reported = ReportedFacts()
                 context.billing_period = context.plan_change_date = context.cancel_date = None
+                context.hypothetical_quote = None
                 context.billing_item = None
                 context.billing_seen.clear()
                 context.scope.clear()
@@ -291,8 +338,8 @@ def update_work(context: TelcoContext, text: str, topic: str, channel: Channel) 
         ):
             context.billing_seen.update(re.findall(r"기본료|사용료|할인", clause))
         if active == "cancel":
-            service = _service(clause)
             prior_service = context.service("cancel")
+            service = _cancellation_service(clause, prior_service)
             new_line = _NEW_LINE.search(clause)
             if not new_line and service == "인터넷" and prior_service and prior_service.endswith("인터넷"):
                 service = prior_service
@@ -300,6 +347,7 @@ def update_work(context: TelcoContext, text: str, topic: str, channel: Channel) 
                 context.work.invalidate_terms(same_contract=False)
                 context.lookup_only = False
                 context.cancel_date = None
+                context.hypothetical_quote = None
                 context.reported.cancellation_date = context.reported.contract_end = None
                 context.scope.pop("cancel", None)
                 preceding_fields = []
@@ -315,9 +363,11 @@ def update_work(context: TelcoContext, text: str, topic: str, channel: Channel) 
                 context.reported.cancellation_date = quote_day
             date = _scheduled_date(clause)
             if context.reported.cancellation_date != previous_date:
+                context.hypothetical_quote = None
                 context.work.invalidate_terms(same_contract=True)
                 context.cancel_date = None
             elif date and date != context.cancel_date:
+                context.hypothetical_quote = None
                 context.work.invalidate_terms(same_contract=True)
                 context.cancel_date = date
                 context.reported.cancellation_date = None
@@ -325,9 +375,13 @@ def update_work(context: TelcoContext, text: str, topic: str, channel: Channel) 
                 context.work.cancellation_paused = True
                 context.lookup_only = True
                 context.work.reports.pop("consent", None)
-            elif _PROCEED.search(clause):
+            elif _PROCEED.search(clause) and not clause.endswith("?") and not re.search(
+                r"라고|라는|달라고|가정|만약|예시|다른\s*고객|취소|철회|아니|말고", clause
+            ):
                 context.work.cancellation_paused = False
                 context.lookup_only = False
+                if channel == "customer" and context.work.done("disclosure"):
+                    context.work.record("consent", True, channel)
             if _LOOKUP.search(clause):
                 context.lookup_only = True
                 context.work.reports.pop("consent", None)
@@ -385,6 +439,14 @@ def update_context(
         else text
     )
     service = _service(current_text)
+    if topic == "outage":
+        previous_incident = context.service("outage")
+        service = _affected_services(current_text) or service
+        if (
+            previous_incident and ", " in previous_incident and not service
+            and re.search(r"둘\s*(?:다|모두)|두\s*(?:가지|서비스)|양쪽|함께|동시에|또\s*그러면", current_text)
+        ):
+            service = previous_incident
     if topic == "outage" and service is None and re.search(r"모바일\s*(?:데이터|망)|휴대폰|스마트폰|제\s*폰|단말|5G|LTE", current_text):
         service = "휴대폰"
     if topic == "outage" and service is None and re.search(r"공유기|모뎀|집\s*와이파이|유선\s*연결", current_text):
@@ -419,10 +481,12 @@ def update_context(
                 context.reported.last_month_item = None
                 context.reported.this_month_item = None
                 context.billing_period = context.plan_change_date = context.billing_item = None
+                context.reported.plan_change_day = None
                 context.billing_seen.clear()
         context.scope[topic] = service
     if topic == "billing":
         context.reported.observe(text, topic)
+        context.reported.observe_plan_change(text)
         period = _last_asserted(_BILL, text)
         plan_date = _last_asserted(_PLAN_DATE, text)
         if period:
@@ -431,6 +495,7 @@ def update_context(
             context.billing_period = _normalize_month(period)
         if plan_date:
             context.plan_change_date = _normalize_month(plan_date)
+            context.reported.plan_change_day = None
         items = {" ".join(item.split()) for item in BILL_ITEM.findall(current_text)}
         if re.search(r"로밍", current_text) and "요금" in current_text:
             items.discard("로밍")
@@ -440,6 +505,17 @@ def update_context(
         elif re.search(r"일할\s*계산|요금제.{0,15}(?:변경|바뀌|바꿨|적용)", current_text):
             context.billing_item = None
     if topic == "cancel":
+        if (
+            _CHANGE_REFERENCE.search(current_text) and context.reported.plan_change_day
+            and context.service("cancel") and context.service("billing") == context.service("cancel")
+            and not context.reported.cancellation_date and not context.cancel_date
+            and not _NEW_LINE.search(current_text)
+            and not _PROCEED.search(current_text)
+        ):
+            if context.hypothetical_quote != context.reported.plan_change_day:
+                context.work.invalidate_terms(same_contract=True)
+            context.hypothetical_quote = context.reported.plan_change_day
+            context.lookup_only = True
         prior = previous.topic_history.get("cancel", [])
         answering_expiry = (
             previous.topic == "cancel" and bool(prior)

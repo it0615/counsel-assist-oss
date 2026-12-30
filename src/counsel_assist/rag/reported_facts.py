@@ -48,8 +48,13 @@ _SPOKEN_WON = re.compile(
 )
 _DIGITS = re.compile(r"0|[1-9][0-9]{0,8}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,2}")
 _DATE = re.compile(
-    r"(?<![\d.,+-])(?:(?:(?P<month>[0-9]{1,2})\s*월|(?P<relative>같은|그|이번|다음)\s*달)\s*)?"
+    r"(?<![\d.,+-])(?:(?:(?P<month>[0-9]{1,2})\s*월|(?P<relative>같은|그|지난|이번|다음)\s*달)\s*)?"
     r"(?P<day>[0-9]{1,2})\s*일"
+)
+_CHANGE_DAY = re.compile(
+    rf"{_DATE.pattern}\s*(?:에|부터)?\s*"
+    r"(?:(?:인터넷|TV|휴대폰|모바일|통신)\s*)?(?:요금제|상품|플랜)(?:을|를|이|가|은|는)?\s*"
+    r"(?:바꿨|바꾼|변경했|변경한|변경됐|달라졌|낮췄|올렸|전환했)", re.IGNORECASE,
 )
 _BEFORE_ROLE = re.compile(rf"{_DATE.pattern}\s*(?:에(?:는)?|로|은|는|이|가)?\s*$")
 _QUOTE_DAY = re.compile(
@@ -101,7 +106,7 @@ _CALL_REQUEST = re.compile(
 
 class MonthDay(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
-    month: Annotated[int, Field(ge=1, le=12)] | Literal["이번 달", "다음 달"] | None
+    month: Annotated[int, Field(ge=1, le=12)] | Literal["지난달", "이번 달", "다음 달"] | None
     day: int = Field(ge=1, le=31)
 
     @model_validator(mode="after")
@@ -233,6 +238,19 @@ class ReportedFacts(BaseModel):
     callback_date: MonthDay | None = None
     cancellation_date: MonthDay | None = None
     contract_end: MonthDay | None = None
+    plan_change_day: MonthDay | None = None
+
+    def observe_plan_change(self, text: str) -> None:
+        """A past product change can be a reference date for a later question."""
+        message = _QUOTED.sub("…", unicodedata.normalize("NFKC", text))
+        for sentence in _SENTENCE.split(message):
+            match = _CHANGE_DAY.search(sentence)
+            if not match or _EXAMPLE.search(sentence) or _UNCERTAIN.search(sentence):
+                continue
+            if _RETRACT.search(sentence):
+                self.plan_change_day = None
+            elif match["month"] or match["relative"] in {"지난", "이번"}:
+                self.plan_change_day = self._day(match)
 
     def observe_expiry(self, text: str, *, answering_expiry: bool = False) -> None:
         """Retain only a reported end date, independent of a requested quote date."""
@@ -363,6 +381,8 @@ class ReportedFacts(BaseModel):
             if len(months) != 1:
                 return None
             month = months.pop()
+        elif match["relative"] == "지난":
+            month = "지난달"
         elif match["relative"]:
             month = f"{match['relative']} 달"
         try:

@@ -470,3 +470,19 @@ def test_reported_sound_recovery_is_not_a_hypothetical_power_cycle():
         OutageProgress(), "휴대폰을 껐다 켜고 나면 소리가 잘 들릴까요?"
     )
     assert not question.all_done("restart") and not question.recovered("self")
+
+
+def test_an_unpressed_confirmation_is_not_an_executed_network_reset():
+    report = update_outage_progress(
+        OutageProgress(), "네트워크 설정 초기화 방법을 보니 사진은 남나요? 확인 버튼은 아직 누르지 않았어요."
+    )
+    assert report.device_result("self", "network_settings") is False
+    unrelated = update_outage_progress(OutageProgress(), "요금 청구서 확인 버튼은 누르지 않았어요.")
+    assert unrelated.device_result("self", "network_settings") is None
+
+
+def test_a_declined_reset_does_not_undo_a_separate_network_inspection():
+    report = update_outage_progress(
+        OutageProgress(), "네트워크 설정은 확인했어요. 네트워크 재설정 버튼은 아직 안 눌렀어요."
+    )
+    assert report.device_result("self", "network_settings") is True

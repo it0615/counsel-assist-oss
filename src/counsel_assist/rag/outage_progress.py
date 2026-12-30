@@ -83,6 +83,11 @@ _ACTION = re.compile(
     r"|(?P<untried_settings>(?:네트워크|통신)\s*설정(?:은|는|도|을)?\s*(?:아직\s*)?(?:손대|건드려|살펴)\s*본\s*적(?:이|도)?\s*없)"
 )
 _CLAUSE = re.compile(r"[^.!?…\n]+[.!?…]?")
+_NETWORK_RESET = re.compile(r"(?:네트워크|통신)\s*(?:설정\s*)?(?:초기화|재설정|리셋)")
+_UNPRESSED = re.compile(
+    r"(?:확인\s*|실행\s*)?버튼(?:은|는|도|을|를)?\s*(?:아직\s*)?"
+    r"(?:(?:안|못)\s*눌렀|누르지\s*(?:않았|못했))"
+)
 _NEGATIVE_PREFIX = re.compile(r"(?<!\w)(?:안|못)\s*$")
 _RESTART_ONLY = re.compile(r"^\s*(?:만|뿐)")
 _FOLLOWUP_OBSERVATION = re.compile(
@@ -469,6 +474,14 @@ def update_outage_progress(
             for action in _ACTION.finditer(clause)
             if action.lastgroup != "unrelated_reset"
         ]
+        # A bare button refers to the reset only within the same utterance. It
+        # cannot retract a separately confirmed inspection or a different action.
+        if (
+            not question and not assumed and not progress.multiple_devices
+            and _NETWORK_RESET.search(text[:match.end()]) and _UNPRESSED.search(clause)
+            and not re.search(r"결제|저장|전송|재부팅|공장\s*초기화|비밀번호", clause)
+        ):
+            _store_report(progress, progress.active_device or "self", "settings_reset", False)
         scopes = _device_scopes(progress, clause, actions)
         # A device named in a report need not be a request to troubleshoot it.
         # Keep the explicitly requested scope until the customer changes it.
