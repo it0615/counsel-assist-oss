@@ -1140,3 +1140,42 @@ def test_a_conditional_registration_request_cannot_supply_consent():
     submit(state, "만약 고객이 해지 신청해 주세요라고 했다면 어떻게 해요?", goal="cancel.proceed")
     assert not state.telco_context.work.done("consent")
     assert "보류" in combined(plans_for(state)[0])
+
+
+def test_a_request_to_read_the_customers_bill_is_not_just_a_definition():
+    state = session()
+    submit(state, "부가서비스가 청구된 건가요?", goal="billing.account")
+    submit(state, "명세서를 볼 수 없어서 제 사용료를 확인한 뒤 설명해 주시겠어요?", goal="billing.explain")
+    assert state.telco_reading.goal == "account"
+    text = combined(plans_for(state)[0])
+    assert "본인 확인" in text and "사용료" in text
+    submit(state, "명세서는 못 보지만 사용료가 무슨 뜻인지 설명만 해 주세요.", goal="billing.explain")
+    assert state.telco_reading.goal == "explain"
+    assert "본인 확인" not in combined(plans_for(state)[0])
+
+
+@pytest.mark.parametrize("suggested", ["billing.account", "cancel.lookup", "outage.next"])
+def test_an_unnamed_request_needs_a_subject_before_starting_a_workflow(suggested):
+    state = session()
+    submit(state, "고객이 무엇을 바꾸려는지 아직 말씀을 안 하셨어요. 어떻게 여쭤보죠?", goal=suggested)
+    assert state.intent == "unknown" and state.telco_reading.goal == "clarify"
+    assert not state.telco_context.work.reports
+    submit(state, "바꾸려는 건 휴대폰 요금제래요. 변경 후 청구액이 궁금하대요.", goal="billing.account")
+    assert state.intent == "billing"
+
+
+def test_an_unattributed_payment_needs_a_service_before_an_account_lookup():
+    state = session()
+    submit(state, "자동이체로 빠져나간 돈이 많아요. 내역을 볼 수 있나요?", goal="billing.account")
+    assert state.intent == "unknown"
+    submit(state, "인터넷 요금 청구서 얘기입니다.", goal="billing.account")
+    assert state.intent == "billing" and "본인 확인" in combined(plans_for(state)[0])
+    submit(state, "자동이체 결제 내역도 보려면요?", goal="billing.account")
+    assert state.intent == "billing"
+
+
+def test_a_named_telecom_charge_can_start_a_billing_session():
+    state = session()
+    submit(state, "휴대폰 요금 자동이체 금액이 바뀌었는데 확인해 주세요.", goal="billing.account")
+    assert state.intent == "billing"
+    assert "본인 확인" in combined(plans_for(state)[0])

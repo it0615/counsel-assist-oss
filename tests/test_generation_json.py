@@ -77,6 +77,13 @@ async def test_turn_classifier_retries_invented_results_without_accepting_authen
     assert set(result) == {"topic", "goal", "reports", "_generation_meta"}
     assert len(requests) == result["_generation_meta"]["generation_attempts"] == 2
     assert result["_generation_meta"]["json_retry_reason"] == "invalid_turn_reading"
+    first, second = [json.loads(request.content)["messages"] for request in requests]
+    assert [message["role"] for message in first] == ["system", "user"]
+    assert first[0] == second[0]
+    assert "여기서 제 결제액" not in first[0]["content"]
+    assert "여기서 제 결제액" in first[1]["content"]
+    assert second[1]["content"].startswith(first[1]["content"])
+    assert "verified" not in second[1]["content"]
 
 
 @pytest.mark.asyncio

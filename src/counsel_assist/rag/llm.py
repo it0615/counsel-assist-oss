@@ -16,7 +16,7 @@ from counsel_assist.rag.telco_reading import TURN_LABELS, decode_turn_reading
 
 
 GENERATION_PROMPT_REVISION = "policy-evidence-bound-session-v4"
-TURN_READING_PROMPT_REVISION = "telco-customer-turn-reading-v4"
+TURN_READING_PROMPT_REVISION = "telco-customer-turn-reading-v5"
 REPLY_PLAN_PROMPT_REVISION = "reply-plan-selection-v1"
 _JSON_FENCE = re.compile(r"```json[ \t]*\r?\n(.*?)\r?\n```", re.IGNORECASE | re.DOTALL)
 _JSON_RETRY_INSTRUCTION = (
@@ -241,7 +241,7 @@ def _build_turn_reading_prompt(state: ConversationState, utterance: str) -> str:
         excerpts.append(current[-1][-150:])
     past = "\n".join(json.dumps(text, ensure_ascii=False) for text in excerpts)
     return (
-        f"{_TURN_INSTRUCTIONS}이전 발화\n{past}\n"
+        f"이전 발화\n{past}\n"
         f"참고 주제 {names[hint]}\n"
         f"이번 발화\n{json.dumps(utterance, ensure_ascii=False)}\n"
         '이번 요청을 위의 분류명 하나로 답한다. 출력은 goal만 있는 JSON 객체 하나다. '
@@ -342,6 +342,7 @@ class VLLMGenerator(RecommendationGenerator):
             lambda: _build_turn_reading_prompt(state, utterance),
             validate=validate,
             prompt_revision=TURN_READING_PROMPT_REVISION,
+            system_instruction=_TURN_INSTRUCTIONS,
             retry_instruction=(
                 '\n첫 출력의 분류명이나 형식이 허용 범위를 벗어났습니다. 대상을 모르면 대상확인입니다. '
                 '아래 값 중 하나를 goal에 넣고 키 하나인 JSON 객체만 출력하세요. '
@@ -356,13 +357,19 @@ class VLLMGenerator(RecommendationGenerator):
         validate: Callable[[object], dict[str, Any]],
         prompt_revision: str,
         retry_instruction: str,
+        system_instruction: str | None = None,
     ) -> dict[str, Any]:
         clock = asyncio.get_running_loop().time
         deadline = clock() + self.timeout_seconds
         prompt = build_prompt()
+        messages = []
+        if system_instruction:
+            # Only invariant instructions belong in the reusable prefix.
+            messages.append({"role": "system", "content": system_instruction})
+        messages.append({"role": "user", "content": prompt})
         payload = {
             "model": self.model,
-            "messages": [{"role": "user", "content": prompt}],
+            "messages": messages,
             "temperature": 0,
             "max_tokens": self.max_tokens,
             "response_format": {"type": "json_object"},
@@ -386,9 +393,7 @@ class VLLMGenerator(RecommendationGenerator):
                         if attempt == 2:
                             raise
                         retry_reason = exc.reason
-                        payload["messages"] = [
-                            {"role": "user", "content": prompt + retry_instruction}
-                        ]
+                        messages[-1]["content"] = prompt + retry_instruction
                     else:
                         break
             if clock() >= deadline:

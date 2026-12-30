@@ -6,7 +6,7 @@ from counsel_assist.rag.service_progress import contact_start
 from counsel_assist.rag.telco_context import TelcoContext, current_topic, update_context, update_work
 from counsel_assist.rag.telco_goal import resolve_goal
 from counsel_assist.rag.telco_focus import (
-    BRIEF_REQUEST, asks_about_access, has_incident_subject, prioritizes_topic,
+    BRIEF_REQUEST, asks_about_access, has_incident_subject, needs_subject, prioritizes_topic,
     requests_contact_change, requests_other_provider,
     topic_evidence_clauses,
 )
@@ -31,6 +31,8 @@ def _support_reading(
     previous: TelcoContext,
 ) -> TelcoTurnReading | None:
     if requests_other_provider(text) or requests_contact_change(text):
+        return TelcoTurnReading(topic="unknown", goal="clarify")
+    if previous.topic == "unknown" and needs_subject(text, stated_topic):
         return TelcoTurnReading(topic="unknown", goal="clarify")
     if reading is None:
         return reading

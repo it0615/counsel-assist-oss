@@ -138,6 +138,24 @@ def asks_about_access(text: str) -> bool:
     return bool(_FOLLOWUP_ACCESS.search(text))
 
 
+def needs_subject(text: str, candidate: str) -> bool:
+    """A broad model label cannot identify a missing subject or the origin of a payment."""
+    if candidate == "unknown":
+        return bool(re.search(
+            r"(?:어떤|어느|무엇|뭘|뭔지|무슨|어디).{0,12}"
+            r"(?:바꾸|변경|처리|신청|조회|취소|고치|요청|원하|대상|서비스|항목|문제)"
+            r".{0,16}(?:안\s*알려|말하지\s*않|모르|불분명|못\s*들)"
+            r"|(?:뭐라고|무엇을|어떻게).{0,12}(?:되물|여쭤|다시\s*물)",
+            text,
+        ))
+    if candidate == "billing" and re.search(r"자동\s*이체|출금|자동\s*결제", text):
+        return not re.search(
+            r"요금|통신|청구|고지서|명세서|회선|휴대폰|전화|인터넷|기본료|사용료|할인|결합|결제처",
+            text,
+        )
+    return False
+
+
 def has_incident_subject(text: str) -> bool:
     """A model can recognize an incident even when the symptom is paraphrased."""
     return bool(re.search(

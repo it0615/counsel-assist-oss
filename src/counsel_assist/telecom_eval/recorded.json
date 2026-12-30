@@ -103,8 +103,8 @@
         "goal": "access"
       },
       {
-        "topic": "cancel",
-        "goal": "lookup"
+        "topic": "billing",
+        "goal": "account"
       },
       {
         "topic": "cancel",
@@ -265,8 +265,8 @@
     ],
     "HF07": [
       {
-        "topic": "billing",
-        "goal": "account"
+        "topic": "outage",
+        "goal": "next"
       },
       {
         "topic": "outage",
@@ -300,11 +300,11 @@
       },
       {
         "topic": "billing",
-        "goal": "account"
+        "goal": "access"
       },
       {
         "topic": "billing",
-        "goal": "account"
+        "goal": "usage"
       }
     ],
     "HF09": [
@@ -339,8 +339,8 @@
         "goal": "clarify"
       },
       {
-        "topic": "unknown",
-        "goal": "clarify"
+        "topic": "billing",
+        "goal": "account"
       },
       {
         "topic": "cancel",
@@ -486,7 +486,7 @@
       },
       {
         "topic": "billing",
-        "goal": "account"
+        "goal": "explain"
       }
     ],
     "S07": [
@@ -499,12 +499,12 @@
         "goal": "next"
       },
       {
-        "topic": "outage",
-        "goal": "next"
+        "topic": "billing",
+        "goal": "usage"
       },
       {
         "topic": "billing",
-        "goal": "account"
+        "goal": "usage"
       }
     ],
     "S08": [
@@ -526,7 +526,7 @@
       },
       {
         "topic": "billing",
-        "goal": "account"
+        "goal": "access"
       },
       {
         "topic": "cancel",
@@ -764,7 +764,7 @@
       },
       {
         "topic": "billing",
-        "goal": "account"
+        "goal": "explain"
       },
       {
         "topic": "billing",
@@ -861,8 +861,8 @@
         "goal": "next"
       },
       {
-        "topic": "outage",
-        "goal": "next"
+        "topic": "billing",
+        "goal": "account"
       },
       {
         "topic": "billing",
@@ -879,8 +879,8 @@
     ],
     "S25": [
       {
-        "topic": "billing",
-        "goal": "account"
+        "topic": "cancel",
+        "goal": "lookup"
       },
       {
         "topic": "cancel",

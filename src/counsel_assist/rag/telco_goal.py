@@ -33,6 +33,14 @@ _BILL_GUIDANCE = re.compile(
     r"|(?:기본료|사용료|할인).{0,16}(?:무슨\s*뜻|무엇|어떤\s*차이|다른\s*건가|차이가\s*뭐)"
     r"|(?:기본료|사용료|할인|이용료|일할\s*계산).{0,24}(?:무슨\s*뜻|뭔지|어떤\s*뜻|뭐가\s*다른|뜻일까요)"
 )
+_UNAVAILABLE_STATEMENT = re.compile(
+    r"(?:청구서|명세서|고지서|원문|문자|청구\s*내역|이용\s*내역).{0,16}"
+    r"(?:못\s*(?:보|읽|열)|(?:볼|읽을|열\s*어\s*볼|확인할)\s*수(?:가|도)?\s*없|안\s*보|보이지\s*않)"
+)
+_DELEGATED_LOOKUP = re.compile(
+    r"(?:조회|확인|살펴)(?:해\s*주|해\s*주시|하고|한\s*후|한\s*뒤|한\s*다음|해서|해\s*보고)"
+    r"|(?:내역|금액|청구액|사용료|기본료|할인)(?:을|를|은|는|도)?\s*(?:읽어|알려|봐)\s*주"
+)
 _CANCEL_EXPLANATION = re.compile(
     r"(?:약정|반환금|위약금|면제|할부금|계약\s*기간).{0,30}"
     r"(?:뜻|의미|정의|뭐냐|뭔지|무엇인지|뭘\s*돌려|어떤\s*건지|어떤\s*거|어떤\s*말|무슨\s*말)"
@@ -103,6 +111,11 @@ def resolve_goal(
             return "plan_change"
         if (_SELF_SERVICE.search(question) or _BILL_GUIDANCE.search(question)) and not asks_about_access(question):
             return "compare_self" if _BILLING_COMPARISON.search(question) else "explain"
+        if (
+            context.billed_item and _UNAVAILABLE_STATEMENT.search(question)
+            and _DELEGATED_LOOKUP.search(question)
+        ):
+            return "account"
         if goal == "access" and re.search(
             r"청구서|청구\s*내역|기본료|사용료|할인|적용|부과|찍혔|표시|뭘\s*조회|사용량\s*때문", question
         ):
