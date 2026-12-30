@@ -218,6 +218,10 @@ _RETRACTION = re.compile(
     r"착각|잘못\s*(?:말|전달|기억)|사실이\s*아니|(?:했다는|됐다는)\s*말.{0,8}정정"
 )
 _QUOTED = re.compile(r"""["'“‘「『][^"'”’」』\n]+["'”’」』]""")
+_REPORTED_QUESTION = re.compile(
+    r"(?:묻|물으시|물어보(?:시)?|(?:문의|질문|궁금해)\s*하(?:시)?)"
+    r"(?:는데|지만)(?:\s*,\s*|\s+)"
+)
 _SUBCLAUSES = re.compile(
     r"(?<=[.!?。！？\n])\s*|[;]\s*"
     r"|(?<=했|됐|냈|났|봤|쳤|았|었|셨|렸|줬)(?:고요?|지만|는데(?:요)?|으며|으나|어요|습니다)(?:\s*,\s*|\s+)"
@@ -249,6 +253,8 @@ def contact_start(text: str) -> int | None:
 
 def report_clauses(text: str) -> list[str]:
     normalized = _QUOTED.sub("", unicodedata.normalize("NFKC", text))
+    # An embedded question can be conditional while the following report is factual.
+    normalized = _REPORTED_QUESTION.sub("?\n", normalized)
     return [
         clause.strip() for clause in _SUBCLAUSES.split(normalized) if clause.strip()
     ]

@@ -1179,3 +1179,39 @@ def test_a_named_telecom_charge_can_start_a_billing_session():
     submit(state, "휴대폰 요금 자동이체 금액이 바뀌었는데 확인해 주세요.", goal="billing.account")
     assert state.intent == "billing"
     assert "본인 확인" in combined(plans_for(state)[0])
+
+
+@pytest.mark.parametrize(
+    ("text", "guess"),
+    [
+        ("아까 말한 그걸 취소해도 되나요?", "cancel.lookup"),
+        ("이거 다른 걸로 변경해 주실 수 있나요?", "billing.account"),
+        ("그 부분은 어떻게 처리하면 되죠?", "outage.next"),
+    ],
+)
+def test_a_reference_needs_an_antecedent_in_the_current_contact(text, guess):
+    state = session()
+    submit(state, text, goal=guess)
+    assert state.intent == "unknown" and state.telco_reading.goal == "clarify"
+    assert not state.telco_context.work.reports
+    submit(state, "인터넷 약정에 대한 문의입니다.", goal="cancel.lookup")
+    submit(state, "그걸 취소하려고요.", goal="cancel.lookup")
+    assert state.intent == "cancel"
+
+
+@pytest.mark.parametrize(
+    ("question", "report", "expected", "complete"),
+    [
+        ("오늘 해지하면 얼마냐고 물으시는데", "위약금과 면제 여부는 아직 확인 못 했어요.", {"refund", "waiver"}, False),
+        ("다음 주에 끊으면 얼마인지 묻는데", "위약금과 면제 여부를 모두 조회했어요.", {"refund", "waiver"}, True),
+        ("해지하면 얼마나 남는지 문의하시는데", "약정 종료일은 확인했어요.", {"contract"}, True),
+    ],
+)
+def test_a_quoted_question_does_not_cancel_an_independent_report(question, report, expected, complete):
+    state = session()
+    submit(state, "인터넷 해지 문의입니다.", goal="cancel.lookup")
+    submit(state, f"{question} {report}", channel="agent")
+    steps = state.telco_context.work.reports
+    assert set(steps) == expected
+    assert all(steps[name].completed is complete for name in expected)
+    assert not state.telco_context.work.done("disclosure")

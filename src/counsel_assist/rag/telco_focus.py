@@ -61,6 +61,10 @@ _REFERENCE = re.compile(
     r"본인\s*확인|어디부터|어디(?:에|서).{0,8}(?:찍히|표시|나오)|"
     r"뭘\s*먼저|하면\s*되|바로\s*되|어떤\s*항목)"
 )
+_UNSPECIFIED_OPERATION = re.compile(
+    r"(?<![가-힣])(?:이|그|저)(?:거|걸|건|것|\s*(?:부분|내용|항목|건|요청))"
+    r".{0,24}(?:바꾸|바꿀|바꿔|변경|수정|교체|취소|처리|진행|신청|등록|해제|조회)"
+)
 _CONTEXT_TERMS = {
     "billing": re.compile(
         r"(?:해외|여행).{0,15}(?:썼|쓴)|빠져나갔|더\s*나왔|늘었|명세|사용량|차액"
@@ -141,6 +145,8 @@ def asks_about_access(text: str) -> bool:
 def needs_subject(text: str, candidate: str) -> bool:
     """A broad model label cannot identify a missing subject or the origin of a payment."""
     if candidate == "unknown":
+        if _UNSPECIFIED_OPERATION.search(text):
+            return True
         return bool(re.search(
             r"(?:어떤|어느|무엇|뭘|뭔지|무슨|어디).{0,12}"
             r"(?:바꾸|변경|처리|신청|조회|취소|고치|요청|원하|대상|서비스|항목|문제)"
