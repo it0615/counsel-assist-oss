@@ -20,6 +20,7 @@ test = ["pytest>=8.3,<10", "pytest-asyncio>=0.25,<2", "ruff==0.1.15"]
 counsel-policy-qa = "counsel_assist.policy_qa.cli:run"
 counsel-policy-qa-web = "counsel_assist.policy_qa.app:run"
 counsel-policy-qa-worker = "counsel_assist.policy_qa.worker:run"
+counsel-telecom-eval = "counsel_assist.telecom_eval:run"
 
 [build-system]
 requires = ["hatchling"]

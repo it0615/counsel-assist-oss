@@ -1,0 +1,1005 @@
+{
+  "model": "mlx-community/Qwen3.5-9B-MLX-4bit",
+  "revision": "938d8919941c6e7efd3c7150eff7fe9d12afa631",
+  "input_sha256": "a697c843b02433d8398e4a284869634d334a52f1b99fa14bd5af9351f3710323",
+  "readings": {
+    "F01": [
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ],
+    "F02": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "F03": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "F04": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "F05": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "F06": [
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "billing",
+        "goal": "access"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      }
+    ],
+    "F07": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "F08": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "HF01": [
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "difference"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ],
+    "HF02": [
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ],
+    "HF03": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "HF04": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "HF05": [
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "schedule"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      }
+    ],
+    "HF06": [
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      }
+    ],
+    "HF07": [
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ],
+    "HF08": [
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ],
+    "HF09": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "HF10": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "unknown",
+        "goal": "clarify"
+      },
+      {
+        "topic": "unknown",
+        "goal": "clarify"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      }
+    ],
+    "HF11": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "S01": [
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ],
+    "S02": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      }
+    ],
+    "S03": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "S04": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "S05": [
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      }
+    ],
+    "S06": [
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ],
+    "S07": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ],
+    "S08": [
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      }
+    ],
+    "S09": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "S10": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ],
+    "S11": [
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "unknown",
+        "goal": "clarify"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      }
+    ],
+    "S12": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "S13": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "S14": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "S15": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "S16": [
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      }
+    ],
+    "S17": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "S18": [
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ],
+    "S19": [
+      {
+        "topic": "billing",
+        "goal": "explain"
+      },
+      {
+        "topic": "billing",
+        "goal": "explain"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ],
+    "S20": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "S21": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "S22": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ],
+    "S23": [
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      }
+    ],
+    "S24": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "S25": [
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ],
+    "S26": [
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      }
+    ],
+    "S27": [
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ],
+    "S28": [
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      }
+    ],
+    "S29": [
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      }
+    ],
+    "S30": [
+      {
+        "topic": "unknown",
+        "goal": "clarify"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ]
+  }
+}
