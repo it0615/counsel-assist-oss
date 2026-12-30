@@ -10,7 +10,7 @@ from hashlib import sha256
 
 from counsel_assist.knowledge.sample import TENANT, sample_knowledge
 from counsel_assist.models import ConversationState, KnowledgeNode, SearchCandidate
-from counsel_assist.rag.service_progress import TERMS
+from counsel_assist.rag.service_progress import TERMS, ContractPart
 from counsel_assist.rag.store import is_effective
 from counsel_assist.rag.telco_context import TelcoContext
 from counsel_assist.rag.telco_focus import BRIEF_REQUEST, parallel_topics, topic_evidence_clauses
@@ -531,6 +531,14 @@ _TERM_LABELS = {
 }
 
 
+def _reported_contract(parts: set[ContractPart]) -> str:
+    if parts == {"expiry"}:
+        return "약정 종료일"
+    if parts == {"remaining"}:
+        return "남은 약정 기간"
+    return _TERM_LABELS["contract"] if parts else "약정 정보"
+
+
 def _cancel_access(context: TelcoContext) -> tuple[str, str]:
     if context.work.done("identity"):
         separate = "이전 상담의 인증과 구분해 " if context.work.external_identity_reported else ""
@@ -568,7 +576,10 @@ def _cancel_status(context: TelcoContext) -> ReplyPlan:
 def _continue_cancellation(context: TelcoContext, goal: str | None) -> ReplyPlan:
     work = context.work
     pending = [_TERM_LABELS[step] for step in TERMS if not work.done(step)]
-    undisclosed = [_TERM_LABELS[step] for step in TERMS if work.done(step) and step not in work.disclosed]
+    undisclosed = [
+        _reported_contract(work.contract_parts) if step == "contract" else _TERM_LABELS[step]
+        for step in TERMS if work.done(step) and step not in work.disclosed
+    ]
     service_review = context.needs_service_review("cancel")
     service = context.service("cancel")
     subject = f"{service}에 대해 " if service else ""
@@ -591,22 +602,25 @@ def _continue_cancellation(context: TelcoContext, goal: str | None) -> ReplyPlan
             ),
             needs_review=service_review,
         )
-    if pending or undisclosed:
+    remaining_period = work.contract_parts == {"expiry"} and "remaining" not in work.disclosed_contract_parts
+    if pending or undisclosed or remaining_period:
         parts = []
         actions = [check_access, "이미 확인한 항목의 상품과 기준일을 기록에서 확인한다."]
-        if anchor:
-            prefix = f"{prefix}{basis} "
         if undisclosed:
             remaining = ", ".join(undisclosed)
-            parts.append(f"조회한 {remaining} 항목은 기록에 있는 금액과 근거를 설명드리겠습니다.")
-            actions.append(f"조회 기록에서 아직 안내하지 않은 {remaining}의 금액과 근거를 찾아 고객에게 안내한다.")
+            parts.append(f"앞서 조회한 {remaining} 항목은 기록에서 확인해 설명드리겠습니다.")
+            actions.append(f"조회 기록에서 아직 안내하지 않은 {remaining}의 내용과 근거를 찾아 고객에게 안내한다.")
+        if remaining_period:
+            parts.append(f"{basis} 약정 종료일과 대조해 남은 기간을 확인하겠습니다.")
+            actions.append("기존 약정 종료일과 요청한 기준일을 대조해 남은 기간을 확인한다.")
         if pending:
             remaining = ", ".join(pending)
-            parts.append(f"아직 확인하지 않은 {remaining} 항목만 살펴보겠습니다.")
+            date_hint = f"{basis} " if anchor and not remaining_period else ""
+            parts.append(f"{date_hint}아직 확인하지 않은 {remaining} 항목만 살펴보겠습니다.")
             actions.append(f"{basis} 남은 항목만 조회한다. {remaining}")
         actions.append("확인한 금액과 근거를 안내하고 별도 동의 전에는 접수하지 않는다.")
         return ReplyPlan(
-            "cancel_remaining_conditions" if pending else "cancel_explain_record",
+            "cancel_remaining_conditions" if pending or remaining_period else "cancel_explain_record",
             "조회한 항목은 설명하고 미확인 조건만 조회",
             f"{prefix}{' '.join(parts)} {_CANCEL_CONSENT}",
             tuple(actions),
@@ -648,7 +662,7 @@ def _cancel_plans(
     if re.search(
         r"(?:해지|결정|신청|날짜|접수).{0,18}(?:나중에|그때|미뤄|미루|그\s*자리에서).{0,16}(?:정할|정해|결정|해도|될까요)"
         r"|(?:그\s*자리에서|즉시|바로).{0,12}(?:결정|정해야)"
-        r"|(?:문자|메시지).{0,16}(?:받아|보내|결정|확인)", question,
+        r"|(?:문자|메시지)(?:로|를|을)?\s*(?:받아\s*보|보내\s*주|받고\s*나서|받을\s*수)", question,
     ) and not re.search(r"(?:조회|확인)(?:해\s*주|만|부터|까지만)", question):
         return (_cancel_decision(context, question),)
     if context.work.cancellation_paused:
@@ -678,6 +692,12 @@ def _cancel_plans(
     scope = "요청하신 조건만 조회하겠습니다. " if context.lookup_only else ""
     scope_action = f"말씀하신 {anchor} 일정과 실제 해지 희망일" if anchor else "해지 희망일"
     access, check_access = _cancel_access(context)
+    if not access and re.search(
+        r"인증\s*문자|본인\s*(?:확인|인증).{0,16}(?:됐는지|끝났는지|여부|불확실|모르|아직|안\s*됐)",
+        question,
+    ):
+        access = "이번 상담의 본인 확인 기록과 조회 권한을 확인한 뒤 "
+        check_access = "인증 문자 수신 여부와 구분해 이번 상담의 본인 확인 기록과 조회 권한을 확인한다."
     if access:
         scope = f"{access}요청하신 범위를 살펴보겠습니다. " + scope
     if goal == "proceed" or re.search(
@@ -751,8 +771,14 @@ def _cancel_plans(
 
 def _cancel_record(context: TelcoContext) -> ReplyPlan:
     work = context.work
-    checked = ", ".join(_TERM_LABELS[step] for step in TERMS if work.done(step))
-    disclosed = ", ".join(_TERM_LABELS[step] for step in TERMS if step in work.disclosed)
+    checked = ", ".join(
+        _reported_contract(work.contract_parts) if step == "contract" else _TERM_LABELS[step]
+        for step in TERMS if work.done(step)
+    )
+    disclosed = ", ".join(
+        _reported_contract(work.disclosed_contract_parts) if step == "contract" else _TERM_LABELS[step]
+        for step in TERMS if step in work.disclosed
+    )
     text = "상담 메모에 상품과 기준일, 확인한 조건과 고객에게 설명한 내용을 구분해 적어 주세요. "
     if checked:
         text += f"조회했다고 말씀하신 항목은 {checked}입니다. "
@@ -1037,10 +1063,12 @@ def _service_review(
         )
         installation = ""
         if "인터넷" in service and re.search(
-            r"이전\s*설치|(?:새|이사할)\s*주소|설치(?:가|는|를)?\s*(?:안|불가|가능|못)|이전\s*가능|제공\s*불가",
+            r"이전\s*설치|(?:새|이사\s*(?:할|갈))\s*주소|설치(?:가|는|를)?\s*(?:안|불가|가능|못)|이전\s*가능|제공\s*불가",
             question,
         ):
             installation = "새 주소의 설치 가능 여부와 이전 설치가 어려울 때 적용되는 면제 요건을 함께 확인하겠습니다. "
+            if re.search(r"주소.{0,14}(?:알려|말씀|불러|드리|필요)", question):
+                installation += "주소는 설치 가능 여부를 확인할 때 공식 조회 절차에 따라 알려주세요. "
         return ReplyPlan(
             "cancel_verify_service_scope",
             "해지 문의에서 실제 가입 상품의 약정과 조건 조회 범위 확인",

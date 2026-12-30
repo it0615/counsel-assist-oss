@@ -15,6 +15,7 @@ Step = Literal[
 ]
 TERMS = ("contract", "refund", "waiver")
 _CONDITIONS = (*TERMS, "disclosure", "consent")
+ContractPart = Literal["expiry", "remaining"]
 
 
 class StepReport(BaseModel):
@@ -27,6 +28,8 @@ class ServiceProgress(BaseModel):
 
     reports: dict[Step, StepReport] = Field(default_factory=dict)
     disclosed: set[Step] = Field(default_factory=set)
+    contract_parts: set[ContractPart] = Field(default_factory=set)
+    disclosed_contract_parts: set[ContractPart] = Field(default_factory=set)
     previous_identity_reported: bool = False
     external_identity_reported: bool = False
     closed: bool = False
@@ -48,12 +51,32 @@ class ServiceProgress(BaseModel):
     def invalidate_terms(self, *, same_contract: bool) -> None:
         if not same_contract:
             self.cancellation_paused = False
+            self.contract_parts.clear()
+            self.disclosed_contract_parts.clear()
+        else:
+            # The expiry belongs to the contract. The time remaining depends on
+            # the date at which the customer is considering a cancellation.
+            if self.contract_parts == {"remaining"}:
+                self.reports.pop("contract", None)
+            if self.disclosed_contract_parts == {"remaining"}:
+                self.disclosed.discard("contract")
+            self.contract_parts.discard("remaining")
+            self.disclosed_contract_parts.discard("remaining")
         for step in _CONDITIONS:
             if not same_contract or step != "contract":
                 self.reports.pop(step, None)
                 self.disclosed.discard(step)
 
-    def record(self, step: Step, completed: bool, channel: Channel) -> None:
+    def record(
+        self, step: Step, completed: bool, channel: Channel,
+        *, parts: set[ContractPart] | None = None,
+    ) -> None:
+        if step == "contract":
+            if completed and parts:
+                self.contract_parts.update(parts)
+            elif not completed:
+                self.contract_parts.clear()
+                self.disclosed_contract_parts.clear()
         # A change to a prerequisite invalidates later stages, including earlier consent.
         if step in TERMS and self.done(step) != completed:
             self.disclosed.discard(step)
@@ -63,7 +86,15 @@ class ServiceProgress(BaseModel):
             self.reports.pop("consent", None)
         self.reports[step] = StepReport(channel=channel, completed=completed)
 
-    def disclose(self, fields: list[Step], completed: bool, channel: Channel) -> None:
+    def disclose(
+        self, fields: list[Step], completed: bool, channel: Channel,
+        *, parts: set[ContractPart] | None = None,
+    ) -> None:
+        if "contract" in fields:
+            if completed:
+                self.disclosed_contract_parts.update(parts or self.contract_parts)
+            else:
+                self.disclosed_contract_parts.difference_update(parts or self.disclosed_contract_parts)
         if completed:
             self.disclosed.update(fields)
         else:
@@ -116,6 +147,10 @@ _TERM_FIELDS = {
         r"|(?:약정|계약).{0,10}(?:돈|금액|비용)|(?:낼|내는|부담할)\s*(?:금액|비용|돈)"
     ),
     "waiver": re.compile(r"면제\s*(?:여부|조건|대상|가능성|적용)|면제"),
+}
+_CONTRACT_DETAILS: dict[ContractPart, re.Pattern[str]] = {
+    "expiry": re.compile(r"만료일|종료일|끝나는\s*날|약정.{0,16}(?:끝나|만료|종료)"),
+    "remaining": re.compile(r"(?:남은|남아\s*있는|잔여)\s*(?:약정\s*)?기간|약정.{0,8}얼마나\s*남"),
 }
 _ALL_TERMS = re.compile(
     r"해지\s*(?:조건|상세|내역|정보|약정\s*조건)|해지에?\s*필요한\s*항목"
@@ -353,6 +388,7 @@ def observe_clause(
     readout = _READOUT.search(clause)
     conditions = clause[: readout.start()] if readout else clause
     fields = condition_fields(conditions, topic)
+    parts = {part for part, pattern in _CONTRACT_DETAILS.items() if pattern.search(conditions)}
     if not fields and topic == "cancel" and _LOOKUP_VERB.search(conditions) and preceding_fields:
         fields = preceding_fields
     explained = _outcome(clause[readout.start() :]) if readout else None
@@ -375,7 +411,7 @@ def observe_clause(
         result = True if confirmed_readout else _lookup_outcome(conditions, explained)
         if result is not None:
             for step in fields:
-                work.record(step, result, channel)
+                work.record(step, result, channel, parts=parts)
         elif _RETRACTION.search(conditions):
             work.invalidate_terms(same_contract=False)
     if explained is not None and (fields or work.lookup_complete or work.has_conditions):
@@ -387,7 +423,7 @@ def observe_clause(
             coverage = list(TERMS)
         else:
             coverage = fields or preceding_fields or [step for step in TERMS if work.done(step)]
-        work.disclose(coverage, explained, channel)
+        work.disclose(coverage, explained, channel, parts=parts)
     if _CONSENT.search(clause):
         result = _outcome(clause)
         if result is None and re.search(

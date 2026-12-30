@@ -450,7 +450,7 @@ def update_context(
         if context.work.done("contract") or answering_expiry:
             context.reported.observe_expiry(text, answering_expiry=answering_expiry)
             if context.reported.contract_end and not context.work.done("contract"):
-                context.work.record("contract", True, "customer")
+                context.work.record("contract", True, "customer", parts={"expiry"})
     outage_text = current_text if topic == "outage" else ""
     if previous.topic == "outage" and topic != "outage":
         # A short report can precede the next request in the same utterance.

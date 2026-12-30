@@ -977,3 +977,45 @@ def test_a_suspected_cause_needs_evidence_from_the_current_account():
     assert all(word in plan.say for word in ("사용량", "기본료", "할인", "원인", "비교"))
     assert "본인 확인을 진행" not in combined(plan)
     assert "할인 때문입니다" not in plan.say
+
+
+def test_the_end_date_report_does_not_attest_to_a_remaining_period_at_a_new_date():
+    state = session()
+    submit(state, "인터넷 약정 만료일은 3월 18일이라고 확인했어요.", goal="cancel.lookup")
+    submit(state, "그러면 3월 22일에 해지하면 비용은 얼마죠?", goal="cancel.lookup")
+    plan = plans_for(state)[0]
+    assert "조회한 약정 종료일과 남은 기간" not in combined(plan)
+    assert "약정 종료일" in plan.say and "3월 22일" in plan.say
+    assert "남은 기간" in plan.say and "대조" in plan.say
+    assert not state.telco_context.work.done("refund")
+
+
+def test_an_explanation_of_the_remaining_period_does_not_confirm_reading_out_the_end_date():
+    state = session()
+    submit(state, "해지 조건을 모두 조회했습니다.", goal="cancel.lookup")
+    submit(state, "고객에게 남은 기간과 금액을 설명드렸어요.", channel="agent")
+    submit(state, "상담 메모에 무엇을 남겨야 해요?", goal="cancel.lookup")
+    text = plans_for(state)[0].say
+    assert "남은 약정 기간" in text and "안내했다고" in text
+    assert "종료일" not in text.split("안내했다고")[-1]
+    assert not state.telco_context.work.done("consent")
+
+
+def test_receiving_an_authentication_message_is_not_a_request_to_send_a_quote():
+    state = session()
+    submit(state, "고객이 인증 문자를 받았는데 본인 확인이 됐는지는 모릅니다. "
+                  "해지 금액을 안내해도 될까요?", goal="cancel.lookup")
+    plan = plans_for(state)[0]
+    assert not state.telco_context.work.done("identity")
+    assert "본인 확인" in combined(plan) and "권한" in combined(plan)
+    assert "발송" not in combined(plan)
+    assert "동의" in plan.say
+
+
+def test_an_installation_question_is_scoped_to_the_requested_contract():
+    state = session()
+    submit(state, "인터넷 이전 설치가 어려워서 면제 조건을 알아보고 있어요.", goal="cancel.lookup")
+    submit(state, "이사 갈 주소를 먼저 말씀드리면 될까요?", goal="cancel.lookup")
+    plan = plans_for(state)[0]
+    assert "주소" in plan.say and "설치" in plan.say and "면제" in combined(plan)
+    assert plan.needs_review
