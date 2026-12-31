@@ -204,6 +204,11 @@ class OutageProgress(BaseModel):
         return facts
 
 
+def device_check_only(clause: str) -> bool:
+    """A place mentioned during troubleshooting need not be the incident site."""
+    return bool((_ACTION.search(clause) or "설정" in clause) and not _ONGOING.search(clause))
+
+
 def _reported_action(tail: str, question: bool) -> bool | None:
     if not question and _RETRACTED.match(tail):
         return False

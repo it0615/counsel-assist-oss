@@ -10,13 +10,13 @@ from hashlib import sha256
 
 from counsel_assist.knowledge.sample import TENANT, sample_knowledge
 from counsel_assist.models import ConversationState, KnowledgeNode, SearchCandidate
-from counsel_assist.rag.service_progress import TERMS, ContractPart
+from counsel_assist.rag.service_progress import TERMS, ContractPart, condition_fields
 from counsel_assist.rag.store import is_effective
-from counsel_assist.rag.telco_context import TelcoContext
+from counsel_assist.rag.telco_context import _LOOKUP, _PROCEED, TelcoContext
 from counsel_assist.rag.telco_focus import BRIEF_REQUEST, parallel_topics, topic_evidence_clauses
 from counsel_assist.rag.telco_goal import (
     DIFFERENCE_REQUEST, _BILLING_COMPARISON, _CANCEL_COMPARISON, _CANCEL_STATUS,
-    _DATA_USAGE, _PLAN_CHANGE, resolve_goal,
+    _DATA_USAGE, _PLAN_CHANGE, asks_for_exemption_evidence, resolve_goal,
 )
 
 
@@ -327,17 +327,25 @@ def _billing_plans(
             "해당 기간의 기본료, 사용료, 할인 내역을 확인해 보세요.",
             ("해당 청구 기간에 표시된 항목과 빠진 항목을 구분해 안내한다.",),
         ),)
+    prior = context.topic_history.get("billing", [])
+    brief = prior and BRIEF_REQUEST.search(prior[-1])
+    previous_discount = item and item.endswith("할인") and any(
+        re.search(r"지난\s*달|전월|저번\s*달", turn) and "할인" in turn for turn in prior[:-1]
+    )
     if item and item.endswith("할인") and re.search(r"한도|정액|상한|공통|무조건|전부|항상|일괄", question):
+        actions = ("해당 상품의 할인 조건과 적용 한도를 공식 기준에서 확인한다.",)
+        wording = "현재 근거로는 공통 할인 한도나 일괄 적용 여부를 확정할 수 없어 해당 상품의 공식 할인 기준을 확인해야 합니다."
+        if brief and previous_discount:
+            wording = (
+                "공통 할인 한도를 확정할 근거가 없어 상품의 공식 기준을 살펴보고, "
+                f"{access} 지난달 할인이 {bill}에도 적용됐는지 안내드리겠습니다."
+            )
+            actions += (verify_identity, "조회 권한 확인 뒤 두 기간의 할인 적용 내역을 대조한다.")
         return (ReplyPlan(
             "billing_discount_limit",
             "할인 한도 또는 일괄 적용 여부를 확인하는 요청",
-            "현재 근거로는 공통 할인 한도나 일괄 적용 여부를 확정할 수 없습니다. "
-            "해당 할인의 공식 기준과 실제 적용 내역을 확인해야 합니다.",
-            (
-                "해당 상품의 할인 조건과 적용 한도를 공식 기준에서 확인한다.",
-                verify_identity,
-                "고객의 청구서에 적용된 할인 내역을 대조한다.",
-            ),
+            wording,
+            actions,
             needs_review=True,
         ),)
     if context.work.previous_identity_reported and re.search(
@@ -351,12 +359,9 @@ def _billing_plans(
             (verify_identity, "이번 상담의 확인 기록과 권한을 기준으로 안내 범위를 판단한다."),
             needs_review=True,
         ),)
-    if BRIEF_REQUEST.search(question) and goal not in {"explain", "compare_self"}:
+    if BRIEF_REQUEST.search(question) and goal in {"account", None}:
         subject = f"{item} 적용 내역" if item else "기본료, 사용료, 할인 내역"
-        previous = context.topic_history.get("billing", [])[-3:-1]
-        if item and item.endswith("할인") and any(
-            re.search(r"지난\s*달|전월|저번\s*달", turn) and "할인" in turn for turn in previous
-        ):
+        if previous_discount:
             subject = "지난달에 받으신 할인이 이번 달에도 적용됐는지"
             return (ReplyPlan(
                 "billing_brief_comparison",
@@ -564,6 +569,10 @@ def _cancel_access(context: TelcoContext) -> tuple[str, str]:
     return "", "이번 상담의 조회 권한을 확인한다."
 
 
+_CANCEL_RESULT = "공식 처리 기록에서 접수 여부와 실제 해지 완료 여부를 구분해 확인하겠습니다."
+_CANCEL_RESULT_ACTION = "공식 처리 기록에서 접수 상태와 최종 처리 결과를 구분하고 확인된 내용만 안내한다."
+
+
 def _cancel_status(context: TelcoContext) -> ReplyPlan:
     service = context.service("cancel") or "해당 상품"
     stop = (
@@ -574,9 +583,10 @@ def _cancel_status(context: TelcoContext) -> ReplyPlan:
     return ReplyPlan(
         "cancel_status",
         "기존 해지 신청의 접수 상태와 처리 결과 확인",
-        f"{service}의 해지 신청은 공식 처리 기록에서 접수 여부와 현재 상태를 확인하겠습니다. {stop}".strip(),
+        f"{service}의 해지 신청은 {_CANCEL_RESULT} {stop}".strip(),
         (
-            f"{service}의 신청 기록에서 접수 여부와 처리 결과를 확인한다.",
+            "이번 상담의 본인 확인 기록과 신청 내역 접근 권한을 확인한다.",
+            _CANCEL_RESULT_ACTION,
             *(("접수 전에는 절차를 중단한다. 접수 후에는 취소 가능 여부를 확인하고 가능한 경우 담당자에게 취소 요청을 전달한다.",) if stop else ()),
         ),
         needs_review=True,
@@ -649,11 +659,12 @@ def _continue_cancellation(context: TelcoContext, goal: str | None, question: st
         "cancel_after_disclosure",
         "조건 안내 뒤 별도 동의와 실제 접수 결과 확인",
         f"{prefix}안내한 조건과 별도 동의 기록을 대조하겠습니다. 동의가 확인되기 전에는 해지 접수를 보류합니다. "
-        "해지 접수 여부는 공식 처리 결과로, 반환금과 면제 여부는 안내한 근거에 따라 말씀드리겠습니다.",
+        f"{_CANCEL_RESULT} 반환금과 면제 여부는 안내한 근거에 따라 말씀드리겠습니다.",
         (
             check_access,
             "안내한 금액과 근거, 그 이후의 별도 동의 기록을 확인한다.",
-            "별도 동의를 받은 경우에만 해지 권한이 있는 담당자가 공식 절차를 진행하고 확인된 처리 결과를 안내한다.",
+            "기존 신청이 없고 별도 동의가 확인된 경우에만 해지 권한이 있는 담당자가 공식 절차를 진행한다.",
+            _CANCEL_RESULT_ACTION,
             "반환금의 자동 면제를 전제하지 않고 상담 화면에 나온 금액과 근거만 안내한다.",
         ),
         needs_review=True,
@@ -664,10 +675,33 @@ def _cancel_hold(needs_review: bool) -> ReplyPlan:
     return ReplyPlan(
         "cancel_hold",
         "안내한 조건을 유지하고 해지 접수는 보류",
-        "지금은 해지 접수를 보류하겠습니다. 안내드린 조건을 검토하신 뒤 "
-        "별도로 동의하시면 담당자가 공식 접수 절차를 진행합니다.",
-        ("안내한 금액과 근거를 기록하고 고객의 별도 동의 전까지 해지 접수를 보류한다.",),
+        "안내드린 조건에 대한 별도 동의가 확인될 때까지 새 해지 접수는 보류하겠습니다. "
+        f"기존 신청이 있다면 {_CANCEL_RESULT}",
+        ("안내한 금액과 근거를 기록하고 고객의 별도 동의 전까지 해지 접수를 보류한다.", _CANCEL_RESULT_ACTION),
         needs_review=needs_review,
+    )
+
+
+def _cancel_registration(context: TelcoContext) -> ReplyPlan:
+    service = context.service("cancel") or "해당 상품"
+    anchor = _cancel_schedule(context)
+    date_hint = f"말씀하신 {anchor} 기준으로 " if anchor else ""
+    access, check_access = _cancel_access(context)
+    return ReplyPlan(
+        "cancel_registration_review",
+        "해지 신청의 접수 상태와 별도 동의 기록 확인",
+        f"{access}{service}의 해지 신청은 {_CANCEL_RESULT} "
+        "이 상담 도구에서는 직접 해지를 등록하거나 처리 상태를 바꿀 수 없습니다. "
+        f"접수 전이라면 {date_hint}약정 기간과 할인 반환금, 면제 조건의 안내 기록과 "
+        "그 이후의 별도 동의 기록을 확인하겠습니다.",
+        (
+            check_access,
+            _CANCEL_RESULT_ACTION,
+            f"이미 접수된 신청은 중복 등록하지 않는다. 미접수 시 {service}의 적용 정책과 해지 희망일을 확인한다.",
+            "기존 안내 기록과 대조해 빠진 조건과 금액의 근거만 보완하고 안내 후 별도 동의가 확인될 때까지 접수를 보류한다.",
+            "별도 동의가 확인되면 권한이 있는 담당자가 공식 절차를 검토한다.",
+        ),
+        needs_review=True,
     )
 
 
@@ -677,7 +711,7 @@ def _cancel_plans(
     if _CANCEL_STATUS.search(question):
         return (_cancel_status(context),)
     if goal == "explain":
-        return (_cancel_explanation(context),)
+        return (_cancel_explanation(context, context.request_text or question),)
     if context.work.has_conditions and re.search(r"메모|기록|상담\s*일지|인계", question):
         return (_cancel_record(context),)
     if re.search(
@@ -717,6 +751,23 @@ def _cancel_plans(
             needs_review=True,
         ),)
 
+    # Registration questions concern the official record even when the product
+    # needs review. The request itself never supplies a missing prerequisite.
+    if goal == "proceed" and _LOOKUP.search(question) and not context.work.done("consent"):
+        # Quoted instructions can restrict the scope but never supply consent.
+        return (ReplyPlan(
+            "cancel_inquiry_only",
+            "조건 안내와 실제 접수 구분",
+            f"지금 말씀하신 범위는 해지 조건 문의로 기록해 주세요. {_CANCEL_CONSENT}",
+            ("조건 문의와 실제 신청을 구분해 기록하고 별도 동의 전에는 접수를 보류한다.",),
+            needs_review=True,
+        ),)
+    if not context.lookup_only and goal != "compare" and (
+        goal == "proceed" or _REGISTRATION_REQUEST.search(question) or _PROCEED.search(question)
+    ):
+        if context.work.done("disclosure"):
+            return (_continue_cancellation(context, "proceed", question),)
+        return (_cancel_registration(context),)
     if scope_unconfirmed or context.needs_service_review("cancel"):
         return (_service_review(context, "cancel", goal, question),)
     if context.work.has_conditions and goal != "explain":
@@ -738,21 +789,6 @@ def _cancel_plans(
         check_access = "인증 문자 수신 여부와 구분해 이번 상담의 본인 확인 기록과 조회 권한을 확인한다."
     if access:
         scope = f"{access}요청하신 범위를 살펴보겠습니다. " + scope
-    if goal == "proceed" or _REGISTRATION_REQUEST.search(question):
-        return (ReplyPlan(
-            "cancel_registration_review",
-            "해지 등록 요청과 별도 동의 확인",
-            f"{scope}지금은 해지 조건 문의 단계입니다. 이 상담 도구에서는 실제 해지 등록을 할 수 없습니다. "
-            "먼저 남은 약정 기간, 할인 반환금과 면제 여부를 확인해 금액과 근거를 안내해야 합니다. "
-            f"{_CANCEL_CONSENT}",
-            (
-                check_access,
-                "조건 문의나 조회 요청으로 기록하고 해당 계약의 조건과 조회 권한을 확인해 금액과 근거를 안내한다.",
-                "안내 후 별도 동의가 있을 때만 담당자가 공식 접수 절차를 검토한다.",
-                "접수 여부는 공식 처리 결과를 확인한 뒤 안내한다.",
-            ),
-            needs_review=True,
-        ),)
     lookup = ReplyPlan(
         "cancel_lookup",
         "약정 종료일, 할인 반환금과 면제 조건 조회",
@@ -779,7 +815,7 @@ def _cancel_plans(
         ),
     )
     if goal in {"lookup", "schedule"}:
-        if re.search(r"(?:면제|반환금|위약금)", question) and re.search(r"누구|원문|근거|증빙|사유.{0,16}(?:부서|담당)", question):
+        if asks_for_exemption_evidence(question):
             return (ReplyPlan(
                 "cancel_policy_review",
                 "신청 사유별 면제 기준 확인",
@@ -845,13 +881,24 @@ def _cancel_decision(context: TelcoContext, question: str) -> ReplyPlan:
     )
 
 
-def _cancel_explanation(context: TelcoContext) -> ReplyPlan:
+def _cancel_explanation(context: TelcoContext, question: str) -> ReplyPlan:
+    if "waiver" in condition_fields(question, "cancel"):
+        return ReplyPlan(
+            "cancel_waiver_policy",
+            "면제 규정과 개별 적용 여부 구분",
+            "면제 조건은 할인 반환금을 내지 않아도 되는지 판단하는 기준입니다. "
+            "상품별 면제 조건을 확인하기 전에는 특정 사유만으로 면제를 확정할 수 없습니다. "
+            "공식 기준에 명시되지 않은 경우 담당 부서에서 요건과 필요한 증빙을 확인해야 합니다.",
+            ("상품별 면제 조건과 증빙 요건을 확인한다. 근거가 없으면 판단을 보류하고 담당 부서에 문의한다.",),
+            needs_review=True,
+        )
     return ReplyPlan(
         "cancel_explain",
         "개별 계약의 금액을 조회하지 않고 해지 관련 용어를 설명",
         "계약 기간과 할인 약정 기간은 상품에 따라 다를 수 있습니다. 약정 종료일은 약정 기간이 끝나는 날입니다. "
         "약정 중 해지할 때 그동안 받은 할인 중 돌려줘야 할 금액을 할인 반환금이라고 합니다. "
-        "면제 조건은 이 반환금을 내지 않아도 되는지 판단하는 기준입니다. 단말기 할부금은 기기값 중 남은 할부 금액입니다. "
+        "면제 조건은 이 반환금을 내지 않아도 되는지 판단하는 기준입니다. "
+        "단말기 할부금은 기기값 중 남은 할부 금액입니다. "
         f"{_CANCEL_CONSENT}",
         ("고객이 물은 용어의 뜻을 설명하고 개별 금액 안내는 고객이 요청할 때까지 보류한다.",),
         needs_review=context.needs_service_review("cancel"),
@@ -870,8 +917,8 @@ def _outage_plans(
     site = context.site
     place = f"말씀하신 {site}" if site else "말씀하신 지역"
     if context.work.done("notice"):
-        region_say = f"확인하신 공지 내용과 {place}에서 나타난 증상을 함께 살펴보겠습니다."
-        region_action = f"확인한 공지 내용과 {place}의 증상을 함께 기록한다."
+        region_say = f"지역 장애나 공지에 관해 앞서 확인한 내용과 {place}에서 나타난 증상을 함께 살펴보겠습니다."
+        region_action = f"지역 장애나 공지에 관해 확인한 내용과 {place}의 증상을 함께 기록한다."
         capture = f"확인에 필요한 정보는 {_OUTAGE_CAPTURE}입니다."
     elif context.outage_location or site:
         region_say = f"{place}에 해당하는 공개 장애 공지를 통신사 공식 안내에서 확인하겠습니다."
@@ -883,7 +930,7 @@ def _outage_plans(
         capture = f"확인에 필요한 정보는 증상이 생긴 장소, {_OUTAGE_CAPTURE}입니다."
     if goal == "status":
         return (_outage_status(region_say, region_action, question),)
-    if goal == "recurrence" or (context.outage_resolved is True and goal != "settings"):
+    if goal == "recurrence" or (context.outage_resolved is True and goal in {None, "next"}):
         return (_outage_recurrence(context, region_action),)
     if goal == "details":
         if context.outage.multiple_devices:
@@ -894,7 +941,7 @@ def _outage_plans(
             f"{region_say} {capture}",
             (_OUTAGE_CAPTURE_ACTION, "단말별로 시도한 조치와 결과를 구분해 기록한다.", region_action),
         ),)
-    if context.outage_resolved is True:
+    if context.outage_resolved is True and goal == "settings":
         return (ReplyPlan(
             "outage_settings_reference",
             "회복이 보고된 단말의 네트워크 설정 초기화 영향 문의",
@@ -912,7 +959,7 @@ def _outage_plans(
     if recap:
         facts = progress.facts()
         if context.work.done("notice"):
-            facts.insert(0, "지역 공지 확인 완료 보고")
+            facts.insert(0, "지역 장애 또는 공지 확인 완료 보고")
         records = ", ".join(facts) if facts else "보고된 점검 내역을 확인해 주세요"
         if not re.search(r"다음|남은|이어서|지금|또\s*뭘|뭘\s*더", question):
             return (ReplyPlan(
@@ -962,6 +1009,8 @@ def _outage_plans(
             f"지금은 증상이 남은 단말만 살펴보겠습니다. {instructions}"
         )
     reset_reference = f" {_RESET_REFERENCE}" if pending_settings else ""
+    if goal == "next" and "이관" not in instructions and re.search(r"어디|연락|이관|전담", question):
+        instructions += " 기본 점검 뒤에도 증상이 이어지면 장애 전담 부서로 이관을 요청해 주세요."
     diagnose = ReplyPlan(
         "outage_device_triage",
         "발생 지역 공지와 단말별로 남은 점검 또는 이관 조건 안내",
@@ -1034,7 +1083,7 @@ def _outage_device_guidance(
 
 def _outage_recurrence(context: TelcoContext, region_action: str) -> ReplyPlan:
     location = "" if context.outage_location or context.outage_site else "장소와 "
-    notice = "앞서 확인한 공지와 증상을 함께 살펴보겠습니다." if context.work.done("notice") else "그 지역에 올라온 장애 공지를 먼저 확인하겠습니다."
+    notice = "앞서 확인한 지역 장애 정보와 증상을 함께 살펴보겠습니다." if context.work.done("notice") else "그 지역에 올라온 장애 공지를 먼저 확인하겠습니다."
     if (context.outage_resolved is True or context.outage.recovered("self")) and not context.outage.all_done("network_settings"):
         return ReplyPlan(
             "outage_reported_recovery",
@@ -1138,15 +1187,12 @@ def _service_review(
         item = f" 중 {context.billed_item} 부과 여부" if context.billed_item else ""
         subject = f"{bill}{item}를" if item else f"{bill}을"
         if goal in {"explain", "compare_self"}:
-            guide = _billing_term_guide(context, question) if goal == "explain" else None
-            if guide:
-                return guide
+            guide = _billing_plans(context, question, goal)[0]
             return ReplyPlan(
                 "billing_review_guide",
-                "상품별 청구서의 항목 설명 확인",
-                f"{service}의 청구서에서 이용 기간과 {subject} 확인해 보세요. "
-                "항목 설명은 해당 상품의 공식 청구서 안내에서 확인하겠습니다.",
-                (f"{service}의 청구서에서 요청한 항목의 표시와 기준을 확인한다.",),
+                guide.purpose,
+                f"{service} 청구서를 기준으로 안내드리겠습니다. {guide.say}",
+                (*guide.next_actions, f"{service}의 항목별 적용 기준은 공식 안내에서 확인한다."),
                 needs_review=True,
             )
         if goal in {"compare_account", "plan_change"}:
@@ -1171,18 +1217,67 @@ def _service_review(
             (check_access, f"{service}의 청구 정책과 {subject} 확인할 수 있는지 검토한다."),
             needs_review=True,
         )
+    affected = service.replace(", ", " 및 ")
+    if goal == "status":
+        location = f"말씀하신 {context.site}" if context.site else "해당 지역"
+        ask = "" if context.site or context.outage_location else "증상이 생긴 지역을 알려주시면 "
+        notice = f"{ask}{location}의 {affected} 장애 공지를 공식 안내에서 확인하겠습니다."
+        action = f"발생 지역과 시간대에 해당하는 {affected} 장애 공지를 확인한다."
+        if not re.search(r"공지|공고|게시", question) or re.search(r"접수|이관|배정|처리", question):
+            if context.work.done("notice"):
+                notice = f"앞서 확인하신 지역 장애 정보를 {affected} 문의에 참고하겠습니다."
+                action = f"전달받은 지역 장애 정보를 {affected} 상담 기록과 대조한다."
+            return _outage_status(notice, action, question)
+        return ReplyPlan(
+            "outage_service_notice",
+            "상품과 지역에 해당하는 공개 장애 공지 확인",
+            f"현재 공지 여부는 아직 확인되지 않았습니다. {notice}",
+            (action,),
+            needs_review=True,
+        )
+    if goal == "details":
+        place = "" if context.site or context.outage_location else "발생 지역과 "
+        return ReplyPlan(
+            "outage_service_details",
+            "해당 상품의 장애 신고에 필요한 증상과 기기 정보",
+            "먼저 대략적인 발생 지역으로 확인하고, 더 좁은 위치가 필요한 경우에만 추가로 여쭙겠습니다. "
+            f"{affected} 장애를 신고할 때는 {place}시간대, 문제가 생긴 기기 종류와 모델명, "
+            "연결 방식과 구체적인 증상, 이미 해 본 조치와 결과 중 아직 기록하지 않은 내용만 알려주세요.",
+            (f"{affected}의 기기별 증상과 점검 결과를 기록하고 빠진 정보만 확인한다.",),
+            needs_review=True,
+        )
+    if goal == "settings":
+        return ReplyPlan(
+            "outage_service_settings",
+            "연결 기기의 네트워크 설정 초기화 영향 확인",
+            f"{affected}에 연결된 기기의 네트워크 설정을 초기화하면 기종과 운영체제에 따라 "
+            f"저장된 와이파이 연결 정보가 지워져 다시 연결해야 할 수 있습니다. {_RESET_REFERENCE}",
+            (_RESET_REFERENCE_ACTION,),
+            needs_review=True,
+        )
+    if goal == "recap":
+        facts = context.outage.facts()
+        if context.work.done("notice"):
+            facts.insert(0, "지역 장애 정보 확인 완료 보고")
+        record = ", ".join(facts) if facts else "완료 여부를 확인할 수 있는 점검 기록이 아직 없습니다"
+        return ReplyPlan(
+            "outage_service_recap",
+            "해당 상품에서 보고된 점검 내역 정리",
+            f"{affected} 관련해서 말씀하신 내용을 정리하겠습니다. {record}.",
+            ("고객이 보고한 조치와 결과만 기록하고 확인되지 않은 단계는 구분한다.",),
+            needs_review=True,
+        )
+    if goal == "recurrence" or context.outage_resolved is True or context.outage.recovered("self"):
+        shared = "두 서비스에서 동시에 발생했는지와 " if ", " in service else ""
+        return ReplyPlan(
+            "outage_service_recurrence",
+            "장애 재발 시 기록할 정보와 문의할 곳",
+            f"{affected}에 다시 문제가 생기면 {shared}발생 시각과 장소, 기기별 증상, "
+            "이미 해 본 조치와 결과를 기록해 가입 통신사의 해당 상품 장애 상담 창구로 알려주세요.",
+            (f"{affected}의 재발 시각, 증상과 조치 결과를 기록하고 공식 장애 상담 창구를 확인한다.",),
+            needs_review=True,
+        )
     if ", " in service:
-        first, second = service.split(", ")
-        affected = f"{first} 및 {second}"
-        if goal == "recurrence" or context.outage.recovered("self"):
-            return ReplyPlan(
-                "outage_shared_recurrence",
-                "여러 서비스에서 함께 발생한 장애의 재발 기록",
-                f"{affected}에 다시 문제가 생기면 발생 시각과 장소, 각 서비스의 증상과 동시에 끊겼는지, "
-                "이미 해 본 조치와 복구 시각을 기록해 주세요. 담당자가 두 증상을 함께 확인하도록 전달하겠습니다.",
-                ("영향받은 서비스별 증상, 발생 시각과 조치 결과를 함께 기록해 장애 담당자에게 전달한다.",),
-                needs_review=True,
-            )
         return ReplyPlan(
             "outage_shared_services",
             "두 서비스의 공통 장애 여부와 점검 범위 확인",
@@ -1192,15 +1287,6 @@ def _service_review(
             needs_review=True,
         )
     if "인터넷" in service:
-        if goal == "details":
-            return ReplyPlan(
-                "outage_fixed_line_details",
-                "인터넷 장애 신고에 필요한 정보",
-                "증상이 나타난 지역과 시간대, 영향을 받는 기기를 알려주세요. "
-                "알려주신 지역으로 공지를 확인하고 추가 위치가 필요한지 해당 상품의 안내에서 살펴보겠습니다.",
-                ("이미 받은 위치와 증상을 기록하고 필요한 추가 정보만 확인한다.",),
-                needs_review=True,
-            )
         return ReplyPlan(
             "outage_fixed_line_review",
             "인터넷 연결 문제의 증상과 해당 상품의 공지 확인",
@@ -1319,9 +1405,32 @@ def build_reply_plans(
     )
     if reading is None:
         goal = resolve_goal(context, question, None)
+    if (
+        context.request_text and context.request_goal == goal and BRIEF_REQUEST.search(question)
+        and goal not in {"account", "difference", "proceed", "schedule"}
+    ):
+        # A wording change does not erase the object of the last request.
+        question = context.request_text
+    if topic == "billing" and goal == "difference" and not context.reported.difference():
+        return (ReplyPlan(
+            "billing_clarify_difference",
+            "비교할 금액과 기간 확인",
+            "같은 항목의 두 금액을 정확히 구분하기 어렵습니다. "
+            "비교할 두 기간과 각 금액을 원 단위 숫자로 알려 주세요.",
+            ("각 금액의 기간과 항목을 대조하고 두 값이 명확할 때만 차액을 계산한다.",),
+            needs_review=True,
+        ),)
     if scope_unconfirmed or context.needs_service_review(topic):
         if topic == "cancel":
             return _cancel_plans(context, question, goal, scope_unconfirmed=True)
+        if topic == "billing" and goal == "difference" and (summary := reported_summary(state)):
+            return (ReplyPlan(
+                "billing_service_difference",
+                "고객이 직접 제공한 두 청구액의 차이",
+                summary,
+                ("고객이 제공한 금액끼리만 비교하고 실제 청구 내역과 구분한다.",),
+                needs_review=True,
+            ),)
         return (_service_review(context, topic, goal, question),)
     if not _matches_workflow(topic, state.tenant_id, candidates):
         return (_REVIEW,)

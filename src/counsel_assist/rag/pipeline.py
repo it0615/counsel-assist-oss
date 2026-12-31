@@ -641,7 +641,7 @@ class CustomGraphRAG:
         if isinstance(meta, dict):
             for key in (
                 "prompt_revision", "generation_attempts", "json_recovery", "json_retry_reason",
-                "prompt_tokens", "completion_tokens", "total_tokens",
+                "prompt_tokens", "completion_tokens", "total_tokens", "model_calls", "refinement",
             ):
                 if isinstance(meta.get(key), (str, int)):
                     details[key] = meta[key]

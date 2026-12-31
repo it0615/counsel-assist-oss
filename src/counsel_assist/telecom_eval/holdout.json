@@ -1,0 +1,557 @@
+{
+  "D01": [
+    {
+      "text": "아내랑 저랑 워치 하나씩 찼거든요. 두 대 다 제 카드로 내는데 아내 명의로 된 것도 제가 요금 내역 들어볼 수 있어요?",
+      "labels": [
+        "billing.account",
+        "billing.account"
+      ]
+    },
+    {
+      "text": "그건 본인이 물어보라 할게요. 고지서에 있는 ‘회선 기본료’가 뭘 두고 하는 말이에요?",
+      "labels": [
+        "billing.explain",
+        "billing.explain"
+      ]
+    },
+    {
+      "text": "제 시계는 폰 놔두고 나가면 한 달에 데이터 얼마까지 쓸 수 있어요?",
+      "labels": [
+        "billing.usage",
+        "billing.usage"
+      ]
+    },
+    {
+      "text": "양은 충분하네요. 근데 혼자 차고 나가면 통신이 안 잡혀요. 시계에서 이동통신 켜진 건 어디서 봐요?",
+      "labels": [
+        "outage.settings",
+        "outage.settings"
+      ]
+    },
+    {
+      "text": "아, 켜니까 붙었어요. 뛰다가 또 먹통 되면 어느 쪽으로 전화 넣으면 돼요?",
+      "labels": [
+        "outage.recurrence",
+        "outage.recurrence"
+      ]
+    }
+  ],
+  "D02": [
+    {
+      "text": "여기 허허벌판에 무대만 덜렁 있어서 번지가 없는데요. 전파 안 잡힌다고 신고할 때 위치를 뭘로 찍어 드리면 될까요?",
+      "labels": [
+        "outage.details",
+        "outage.details"
+      ]
+    },
+    {
+      "text": "강 건너편 야외무대 쪽이에요. 그 일대로 지금 뭐 올라온 거 있어요? 통신 장애 같은 거요.",
+      "labels": [
+        "outage.status",
+        "outage.status"
+      ]
+    },
+    {
+      "text": "그런 건 없군요. 송출 폰은 재시작했고 네트워크 설정도 싹 다시 잡았는데 그대로면 이다음엔요?",
+      "labels": [
+        "outage.next",
+        "outage.next"
+      ]
+    },
+    {
+      "text": "그건 담당자 연락 기다릴게요. 참, 제 휴대폰 요금 공연 다닌 10월이랑 쉬었던 9월 거 열어서 뭐가 늘었나 좀 봐 줘요.",
+      "labels": [
+        "billing.compare_account",
+        "billing.compare_account"
+      ]
+    },
+    {
+      "text": "아니다, 영수증 파일이 둘 다 있네. 제가 맞춰 볼게요. 어디랑 어디를 짝지어 봐야죠?",
+      "labels": [
+        "billing.compare_self",
+        "billing.compare_self"
+      ]
+    }
+  ],
+  "D03": [
+    {
+      "text": "다음 주에 반납하래요. 이거 저도 따로 해야 되는 게 있나 해서요.",
+      "labels": [
+        "unknown.clarify",
+        "unknown.clarify"
+      ]
+    },
+    {
+      "text": "빌린 태블릿은 학원에 갖다주고 제가 든 통신 계약은 끝내려고요. 보통 약정 할인 반환금이란 건 왜 생겨요?",
+      "labels": [
+        "cancel.explain",
+        "cancel.explain"
+      ]
+    },
+    {
+      "text": "제 것도 물어내야 돼요? 면제받을 만한 게 있는지 좀 봐 주세요.",
+      "labels": [
+        "cancel.lookup",
+        "cancel.lookup"
+      ]
+    },
+    {
+      "text": "지금 끝내는 거랑 두 달 더 놔뒀다 끝내는 거, 돌려줄 돈이 얼마나 차이 나죠?",
+      "labels": [
+        "cancel.compare",
+        "cancel.compare"
+      ]
+    },
+    {
+      "text": "그럼 오늘부로요. 방금 불러 주신 금액에 동의하니까 해지 신청 넣어 주세요.",
+      "labels": [
+        "cancel.lookup",
+        "cancel.lookup"
+      ]
+    }
+  ],
+  "D04": [
+    {
+      "text": "입양 글 올리는 폰을 7일에 무제한으로 돌렸는데 청구는 며칠부터 새 걸로 쳤나 좀 짚어 주세요.",
+      "labels": [
+        "billing.plan_change",
+        "billing.plan_change"
+      ]
+    },
+    {
+      "text": "바뀐 날은 알겠어요. 그 전 달 고지서랑 이번 거 갖고 제가 하나씩 맞춰 보려면 뭐부터 볼까요?",
+      "labels": [
+        "billing.compare_self",
+        "billing.compare_self"
+      ]
+    },
+    {
+      "text": "아이고 글씨가 깨알 같네. 그냥 그 두 달 할인받은 것만 대신 비교해 줘요.",
+      "labels": [
+        "billing.compare_account",
+        "billing.compare_account"
+      ]
+    },
+    {
+      "text": "계산은 맞네요. 근데 지금 사진 올리다가 아예 인터넷이 나갔어요. 비행기 모드만 풀었다 켰다 해 봤는데 다음엔 뭘 해요?",
+      "labels": [
+        "outage.next",
+        "outage.next"
+      ]
+    },
+    {
+      "text": "잠깐, 네트워크 설정 다시 잡으면 보호소 와이파이 암호도 새로 넣어야 해요?",
+      "labels": [
+        "outage.settings",
+        "outage.settings"
+      ]
+    }
+  ],
+  "D05": [
+    {
+      "text": "배 안에서야 그렇다 쳐도 내리고 나서까지 이러는 게 맞나 싶어서요.",
+      "labels": [
+        "unknown.clarify",
+        "unknown.clarify"
+      ]
+    },
+    {
+      "text": "전화가 안 걸렸거든요. 배 타고 있을 때 말고 오늘 아침 부두 쪽에 통신 문제 공지 뜬 적 있어요?",
+      "labels": [
+        "outage.status",
+        "outage.status"
+      ]
+    },
+    {
+      "text": "그거랑 따로요. 손님들한테 긴 문자 보낼 일이 많아요. 한 건에 얼마씩 쳐요?",
+      "labels": [
+        "billing.usage",
+        "billing.usage"
+      ]
+    },
+    {
+      "text": "아뇨, 건당 말고요. 제가 이번에 문자값으로 청구받은 돈만 딱 얼마예요?",
+      "labels": [
+        "billing.account",
+        "billing.account"
+      ]
+    },
+    {
+      "text": "그 금액 옆에 소액 결제라고 한 줄 더 있네요. 그 말이 무슨 뜻이에요?",
+      "labels": [
+        "billing.explain",
+        "billing.explain"
+      ]
+    }
+  ],
+  "E01": [
+    {
+      "text": "오늘도 배 타려니까 영 말썽이네요. 이거 좀 봐 주실래요?",
+      "labels": [
+        "unknown.clarify",
+        "unknown.clarify"
+      ]
+    },
+    {
+      "text": "아직 부두예요. 시계 단독으론 전화가 걸리는데 폰은 안테나가 아예 안 떠요. 신고 남길 때 두 개 다 모델명 대야 돼요?",
+      "labels": [
+        "outage.details",
+        "outage.details"
+      ]
+    },
+    {
+      "text": "그보다 이 항구 쪽 오늘 통신 안 된다고 회사에서 띄운 거 있나 그거부터요.",
+      "labels": [
+        "outage.status",
+        "outage.status"
+      ]
+    },
+    {
+      "text": "둘 다 전원은 내렸다 올렸어요. 그다음은요?",
+      "labels": [
+        "outage.next",
+        "outage.next"
+      ]
+    },
+    {
+      "text": "아까 그거 폰에서 리셋해 버리면 시계랑 묶어 놓은 것도 풀려요?",
+      "labels": [
+        "outage.settings",
+        "outage.settings"
+      ]
+    }
+  ],
+  "E02": [
+    {
+      "text": "상영관 인터넷이 죽어서 제 폰으로 중계를 마쳤거든요. 기본으로 주는 거 넘겨 쓰면 기가당 얼마예요?",
+      "labels": [
+        "billing.usage",
+        "billing.usage"
+      ]
+    },
+    {
+      "text": "단가 말고요, 말이 헛나왔네. 제 고지서에 데이터 값이 별도로 얼마 찍혔냐고요.",
+      "labels": [
+        "billing.account",
+        "billing.account"
+      ]
+    },
+    {
+      "text": "거기서 당월분이란 게 이번 달에 쓴 거예요, 이번 달에 낼 거예요?",
+      "labels": [
+        "billing.explain",
+        "billing.explain"
+      ]
+    },
+    {
+      "text": "참, 극장 선은 방금 살아났대요. 다음 상영 때 또 뻗으면 어느 쪽으로 바로 전화 넣죠?",
+      "labels": [
+        "outage.recurrence",
+        "outage.recurrence"
+      ]
+    },
+    {
+      "text": "그전에 어제 영사실에서 보내 놓은 신고, 그건 받아 놓으신 거 맞아요?",
+      "labels": [
+        "outage.status",
+        "outage.status"
+      ]
+    }
+  ],
+  "E03": [
+    {
+      "text": "축사하고 밭에 카메라가 하나씩이라 명세서가 복잡해요. 두 달 치에서 밭에 둔 것만 제가 비교하려면 뭘 보고 짝을 찾아요?",
+      "labels": [
+        "billing.compare_self",
+        "billing.compare_self"
+      ]
+    },
+    {
+      "text": "찾았어요. 근데 이 번호 지난번에 상향한 날이랑 실제로 돈 더 받기 시작한 날이랑 딱 맞아요?",
+      "labels": [
+        "billing.plan_change",
+        "billing.plan_change"
+      ]
+    },
+    {
+      "text": "그럼 축사 쪽은요? 그건 안 바꿨는데 왜 오른 건지 지난번 거랑 이번 거 뽑아서 좀 봐줘요.",
+      "labels": [
+        "billing.compare_account",
+        "billing.compare_account"
+      ]
+    },
+    {
+      "text": "두 개 중에 하나 빼면 묶어서 깎아 준 돈까지 뱉어내야 하나요? 보통들 어떻게 되는지요.",
+      "labels": [
+        "cancel.explain",
+        "cancel.explain"
+      ]
+    },
+    {
+      "text": "밭 거 말고 축사 거요. 걔는 묶인 기간 얼마나 남았나 좀 봐요.",
+      "labels": [
+        "cancel.lookup",
+        "cancel.lookup"
+      ]
+    }
+  ],
+  "E04": [
+    {
+      "text": "연습실 전화 없애려는데요. 마지막 공연 날까지만 쓸 때랑 오늘 당장 자를 때랑 각각 얼마나 토해 내야 돼요?",
+      "labels": [
+        "cancel.compare",
+        "cancel.compare"
+      ]
+    },
+    {
+      "text": "아 참, 공연이 아니라 그 뒤풀이 하는 날. 그날하고 오늘로요.",
+      "labels": [
+        "cancel.compare",
+        "cancel.compare"
+      ]
+    },
+    {
+      "text": "그냥 오늘 걸로 할게요. 앞에 말씀하신 금액은 들었고요. 해지 신청 넣어 주시겠어요?",
+      "labels": [
+        "cancel.lookup",
+        "cancel.lookup"
+      ]
+    },
+    {
+      "text": "이건 또 딴 얘긴데 제가 회비 관리하는 사람이어도 단장님 명의로 나온 전화료 세부 내역을 들을 수 있나요?",
+      "labels": [
+        "billing.account",
+        "billing.account"
+      ]
+    },
+    {
+      "text": "그럼 액수는 놔두고, 고지서에 납부한 돈이랑 앞으로 낼 돈은 무슨 항목으로 구별해요?",
+      "labels": [
+        "billing.explain",
+        "billing.explain"
+      ]
+    }
+  ],
+  "E05": [
+    {
+      "text": "점수판 화면도 멎고 기록석 노트북도 인터넷이 안 돼요. 일단 뭘 해 봐야 경기 이어갈 수 있죠?",
+      "labels": [
+        "outage.next",
+        "outage.next"
+      ]
+    },
+    {
+      "text": "정정할게요. 점수판은 전원만 다시 넣었고 선 뺐다 꽂은 건 노트북이래요. 교대하는 분한테 전하게 뭐에 뭘 했는지 한 번만 짚어 줘요.",
+      "labels": [
+        "outage.next",
+        "outage.next"
+      ]
+    },
+    {
+      "text": "일단 둘 다 붙었어요. 이따 결승 때 똑같이 나가면 어디다 도움을 청하죠?",
+      "labels": [
+        "outage.recurrence",
+        "outage.recurrence"
+      ]
+    },
+    {
+      "text": "혹시 몰라서 제 휴대폰으로 대신할까 하는데 이번 달 쓸 수 있는 데이터 얼마나 남았어요?",
+      "labels": [
+        "billing.usage",
+        "billing.usage"
+      ]
+    },
+    {
+      "text": "아, 저번에 그 폰 요금 나온 게 육만 이천 원, 이번 게 오만 칠천오백 원이에요. 얼마 굳은 셈이죠?",
+      "labels": [
+        "billing.compare_account",
+        "billing.compare_account"
+      ]
+    }
+  ],
+  "Z01": [
+    {
+      "text": "콜 잡으려고 역 뒤편 택시 타는 데 서 있는데 저랑 옆 기사님 폰이 나란히 불통이에요. 여기 뭐 터졌다고 뜬 거 있어요?",
+      "labels": [
+        "outage.status",
+        "outage.status"
+      ]
+    },
+    {
+      "text": "없어요? 그럼 제가 길에서 바로 해 볼 만한 건요?",
+      "labels": [
+        "outage.next",
+        "outage.next"
+      ]
+    },
+    {
+      "text": "껐다 켜긴 했는데, 그 망을 자동으로 잡게 하라는 건 폰 어디서 만지는 거예요?",
+      "labels": [
+        "outage.settings",
+        "outage.settings"
+      ]
+    },
+    {
+      "text": "이제 콜 들어오네요. 이따 이쪽으로 한 바퀴 돌아왔을 때 또 먹통이면 어따 얘기해요?",
+      "labels": [
+        "outage.recurrence",
+        "outage.recurrence"
+      ]
+    },
+    {
+      "text": "거기다 얘기할 때 시각 말고 또 뭘 남겨 둬야 수월해요?",
+      "labels": [
+        "outage.details",
+        "outage.details"
+      ]
+    }
+  ],
+  "Z02": [
+    {
+      "text": "이거 통째로 올렸다가 도로 빠꾸 먹었거든요. 한번 봐 주시겠어요?",
+      "labels": [
+        "unknown.clarify",
+        "unknown.clarify"
+      ]
+    },
+    {
+      "text": "회사에 내는 폰 요금표요. 소액결제랑 콘텐츠 이용료라고 두 줄이 있는데 그게 그거 아닌가요? 뭐가 달라요?",
+      "labels": [
+        "billing.explain",
+        "billing.explain"
+      ]
+    },
+    {
+      "text": "저 두 개 빼고 통신료로만 이번에 제가 낸 게 얼마죠?",
+      "labels": [
+        "billing.account",
+        "billing.account"
+      ]
+    },
+    {
+      "text": "먼젓번 것도 같이 펴 놨어요. 어느 줄끼리 짝지어야 제가 통신료만 놓고 비교할 수 있을까요?",
+      "labels": [
+        "billing.compare_self",
+        "billing.compare_self"
+      ]
+    },
+    {
+      "text": "아이고, 안 되겠다. 그냥 그쪽에서 두 번 거 다 열어서 순수 통신료가 얼마나 뛴 건지 짚어 주세요.",
+      "labels": [
+        "billing.compare_account",
+        "billing.compare_account"
+      ]
+    }
+  ],
+  "Z03": [
+    {
+      "text": "주말에 애들 두 경기 내리 중계해야 돼요. 테더링으로 쓸 수 있는 거 몇 기가 남았죠?",
+      "labels": [
+        "billing.usage",
+        "billing.usage"
+      ]
+    },
+    {
+      "text": "지난번에 무제한으로 올렸는데도 그래요? 올린 날부터 새 걸로 돈 받은 게 맞는지 제 청구서 좀 봐 줘요.",
+      "labels": [
+        "billing.plan_change",
+        "billing.plan_change"
+      ]
+    },
+    {
+      "text": "아 참, 개막일에 바꾼 건 중계용 폰이고 태블릿은 그 이튿날이에요. 태블릿 쪽만 그 이튿날로 계산 들어갔는지요.",
+      "labels": [
+        "billing.plan_change",
+        "billing.plan_change"
+      ]
+    },
+    {
+      "text": "그나저나 시즌 끝나면 태블릿 회선 빼려고요. 기계값 다 냈어도 약정 때문에 돈 무는 수가 있나요? 원래 그런 건가 해서요.",
+      "labels": [
+        "cancel.explain",
+        "cancel.explain"
+      ]
+    },
+    {
+      "text": "우리 팀 거는요? 할부는 끝났고 약정이 얼마나 더 남았나 싶어서요.",
+      "labels": [
+        "cancel.lookup",
+        "cancel.lookup"
+      ]
+    }
+  ],
+  "Z04": [
+    {
+      "text": "예매 전화 받던 번호를 오늘 없애는 거랑 막공 치르고 없애는 거랑 저희가 토해낼 게 얼마나 달라져요?",
+      "labels": [
+        "cancel.compare",
+        "cancel.compare"
+      ]
+    },
+    {
+      "text": "막공이 일요일이라 뒤처리까지 하면 월요일이겠네. 뒤에 것만 하루 밀어서 다시 둘을 따져 주실래요?",
+      "labels": [
+        "cancel.compare",
+        "cancel.compare"
+      ]
+    },
+    {
+      "text": "그럼 월요일로 할게요. 그날 저녁에 끊기게 지금 신청 좀 걸어 놔 주세요.",
+      "labels": [
+        "cancel.lookup",
+        "cancel.lookup"
+      ]
+    },
+    {
+      "text": "끊는 건 됐고, 지난달 그 번호로 문자 보낸 값이 고지서에 얼마 찍혔는지도 좀요.",
+      "labels": [
+        "billing.account",
+        "billing.account"
+      ]
+    },
+    {
+      "text": "아뇨, 제가 잘못 물었네요. 액수 말고 몇 통 보냈나 그게 필요해요.",
+      "labels": [
+        "billing.usage",
+        "billing.usage"
+      ]
+    }
+  ],
+  "Z05": [
+    {
+      "text": "여기서 먼저 전화 걸면 소리가 안 간다고 아까 신고해 뒀어요. 요금도 하나 물어볼 건데 일단 신고가 들어갔나부터 봐 주실래요?",
+      "labels": [
+        "outage.status",
+        "outage.status"
+      ]
+    },
+    {
+      "text": "아까 담당자하고 동네 이상 없다는 거 보고 폰도 다시 켰거든요. 교대할 분한테 넘기게 여태 뭘 했는지 한 줄로 좀 부탁해요.",
+      "labels": [
+        "outage.next",
+        "outage.next"
+      ]
+    },
+    {
+      "text": "그래도 제 목소리가 저쪽에 안 들려요. 이제 누구한테 넘기면 되냐는 게 아니라 제가 여기서 뭘 더 해 보는 거예요?",
+      "labels": [
+        "outage.next",
+        "outage.next"
+      ]
+    },
+    {
+      "text": "아, 이제 들린대요. 참 아까 요금 말인데, 이 번호 청구서 제가 대신 보려면 무슨 확인을 받아야 해요?",
+      "labels": [
+        "billing.account",
+        "billing.account"
+      ]
+    },
+    {
+      "text": "열어 보는 건 원장님한테 맡기고요. 그냥 청구서에 적힌 납부 기한이랑 약정이 끝나는 날이랑 해지할 때 무슨 관계가 있는지만 설명해 주세요.",
+      "labels": [
+        "cancel.explain",
+        "cancel.explain"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,920 @@
+{
+  "model": "mlx-community/Qwen3.5-9B-MLX-4bit",
+  "revision": "938d8919941c6e7efd3c7150eff7fe9d12afa631",
+  "prompt_revision": "telco-customer-turn-reading-v7",
+  "input_sha256": "1ab3578fdcbde76cfc7a613e62df1b4fc958ebffdb380eea1aab9fe3a07f9857",
+  "refinements": {
+    "A01": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "A02": [
+      null,
+      "accepted",
+      "accepted",
+      "accepted",
+      null
+    ],
+    "A03": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "A04": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "A05": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "A06": [
+      "accepted",
+      "accepted",
+      "accepted",
+      "accepted",
+      "accepted",
+      "accepted"
+    ],
+    "A07": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "A08": [
+      null,
+      null,
+      null,
+      "accepted",
+      "accepted",
+      "accepted"
+    ],
+    "A09": [
+      null,
+      "accepted",
+      "accepted",
+      "accepted",
+      null,
+      null
+    ],
+    "A10": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "B01": [
+      "accepted",
+      "accepted",
+      "accepted",
+      "accepted",
+      null,
+      "accepted"
+    ],
+    "B02": [
+      "accepted",
+      null,
+      null,
+      null,
+      "accepted"
+    ],
+    "B03": [
+      "accepted",
+      "accepted",
+      null,
+      null,
+      "accepted"
+    ],
+    "B04": [
+      null,
+      null,
+      null,
+      null,
+      "accepted"
+    ],
+    "B05": [
+      "accepted",
+      "accepted",
+      null,
+      null,
+      "accepted"
+    ],
+    "B06": [
+      "accepted",
+      "accepted",
+      null,
+      null,
+      null,
+      null
+    ],
+    "B07": [
+      null,
+      "accepted",
+      "accepted",
+      "accepted",
+      "accepted"
+    ],
+    "B08": [
+      "accepted",
+      "accepted",
+      null,
+      null,
+      null
+    ],
+    "B09": [
+      null,
+      null,
+      null,
+      "accepted",
+      "accepted"
+    ],
+    "B10": [
+      "accepted",
+      "accepted",
+      "accepted",
+      "accepted",
+      null
+    ],
+    "C01": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "C02": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "C03": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "C04": [
+      "accepted",
+      "accepted",
+      "accepted",
+      "accepted",
+      "accepted",
+      null
+    ],
+    "C05": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "C06": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "C07": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "C08": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "C09": [
+      "accepted",
+      "accepted",
+      "accepted",
+      null,
+      null,
+      null
+    ],
+    "C10": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "readings": {
+    "A01": [
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "compare_account"
+      },
+      {
+        "topic": "billing",
+        "goal": "explain"
+      },
+      {
+        "topic": "billing",
+        "goal": "compare_self"
+      },
+      {
+        "topic": "billing",
+        "goal": "compare_account"
+      }
+    ],
+    "A02": [
+      {
+        "topic": "billing",
+        "goal": "compare_account"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "recurrence"
+      },
+      {
+        "topic": "billing",
+        "goal": "compare_account"
+      }
+    ],
+    "A03": [
+      {
+        "topic": "billing",
+        "goal": "access"
+      },
+      {
+        "topic": "billing",
+        "goal": "explain"
+      },
+      {
+        "topic": "billing",
+        "goal": "usage"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "compare_account"
+      }
+    ],
+    "A04": [
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "compare"
+      },
+      {
+        "topic": "cancel",
+        "goal": "schedule"
+      },
+      {
+        "topic": "billing",
+        "goal": "compare_account"
+      }
+    ],
+    "A05": [
+      {
+        "topic": "billing",
+        "goal": "plan_change"
+      },
+      {
+        "topic": "billing",
+        "goal": "plan_change"
+      },
+      {
+        "topic": "billing",
+        "goal": "usage"
+      },
+      {
+        "topic": "billing",
+        "goal": "explain"
+      },
+      {
+        "topic": "billing",
+        "goal": "compare_account"
+      }
+    ],
+    "A06": [
+      {
+        "topic": "outage",
+        "goal": "details"
+      },
+      {
+        "topic": "outage",
+        "goal": "details"
+      },
+      {
+        "topic": "outage",
+        "goal": "status"
+      },
+      {
+        "topic": "outage",
+        "goal": "settings"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "recurrence"
+      }
+    ],
+    "A07": [
+      {
+        "topic": "billing",
+        "goal": "difference"
+      },
+      {
+        "topic": "billing",
+        "goal": "compare_account"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "compare"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "outage",
+        "goal": "status"
+      }
+    ],
+    "A08": [
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "unknown",
+        "goal": "clarify"
+      },
+      {
+        "topic": "outage",
+        "goal": "details"
+      },
+      {
+        "topic": "outage",
+        "goal": "status"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "A09": [
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "settings"
+      },
+      {
+        "topic": "outage",
+        "goal": "status"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "compare_account"
+      }
+    ],
+    "A10": [
+      {
+        "topic": "billing",
+        "goal": "explain"
+      },
+      {
+        "topic": "billing",
+        "goal": "explain"
+      },
+      {
+        "topic": "billing",
+        "goal": "compare_self"
+      },
+      {
+        "topic": "billing",
+        "goal": "plan_change"
+      },
+      {
+        "topic": "cancel",
+        "goal": "explain"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ],
+    "B01": [
+      {
+        "topic": "outage",
+        "goal": "recurrence"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "status"
+      },
+      {
+        "topic": "outage",
+        "goal": "details"
+      },
+      {
+        "topic": "outage",
+        "goal": "settings"
+      },
+      {
+        "topic": "outage",
+        "goal": "recurrence"
+      }
+    ],
+    "B02": [
+      {
+        "topic": "outage",
+        "goal": "status"
+      },
+      {
+        "topic": "outage",
+        "goal": "status"
+      },
+      {
+        "topic": "billing",
+        "goal": "usage"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "outage",
+        "goal": "recap"
+      }
+    ],
+    "B03": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "billing",
+        "goal": "access"
+      },
+      {
+        "topic": "billing",
+        "goal": "explain"
+      },
+      {
+        "topic": "outage",
+        "goal": "recurrence"
+      }
+    ],
+    "B04": [
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "compare"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "outage",
+        "goal": "status"
+      }
+    ],
+    "B05": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "status"
+      },
+      {
+        "topic": "billing",
+        "goal": "plan_change"
+      },
+      {
+        "topic": "billing",
+        "goal": "compare_self"
+      },
+      {
+        "topic": "outage",
+        "goal": "settings"
+      }
+    ],
+    "B06": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "status"
+      },
+      {
+        "topic": "billing",
+        "goal": "compare_account"
+      },
+      {
+        "topic": "billing",
+        "goal": "compare_self"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      }
+    ],
+    "B07": [
+      {
+        "topic": "unknown",
+        "goal": "clarify"
+      },
+      {
+        "topic": "outage",
+        "goal": "status"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "details"
+      },
+      {
+        "topic": "outage",
+        "goal": "recurrence"
+      }
+    ],
+    "B08": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "billing",
+        "goal": "difference"
+      },
+      {
+        "topic": "billing",
+        "goal": "compare_account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ],
+    "B09": [
+      {
+        "topic": "cancel",
+        "goal": "schedule"
+      },
+      {
+        "topic": "cancel",
+        "goal": "compare"
+      },
+      {
+        "topic": "cancel",
+        "goal": "compare"
+      },
+      {
+        "topic": "outage",
+        "goal": "details"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      }
+    ],
+    "B10": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "recurrence"
+      },
+      {
+        "topic": "outage",
+        "goal": "details"
+      },
+      {
+        "topic": "billing",
+        "goal": "explain"
+      }
+    ],
+    "C01": [
+      {
+        "topic": "cancel",
+        "goal": "schedule"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "compare"
+      },
+      {
+        "topic": "cancel",
+        "goal": "proceed"
+      }
+    ],
+    "C02": [
+      {
+        "topic": "billing",
+        "goal": "explain"
+      },
+      {
+        "topic": "cancel",
+        "goal": "explain"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "proceed"
+      }
+    ],
+    "C03": [
+      {
+        "topic": "billing",
+        "goal": "compare_self"
+      },
+      {
+        "topic": "billing",
+        "goal": "difference"
+      },
+      {
+        "topic": "billing",
+        "goal": "compare_account"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "compare"
+      }
+    ],
+    "C04": [
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "status"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "settings"
+      },
+      {
+        "topic": "outage",
+        "goal": "recurrence"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      }
+    ],
+    "C05": [
+      {
+        "topic": "cancel",
+        "goal": "proceed"
+      },
+      {
+        "topic": "cancel",
+        "goal": "schedule"
+      },
+      {
+        "topic": "unknown",
+        "goal": "clarify"
+      },
+      {
+        "topic": "billing",
+        "goal": "access"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      }
+    ],
+    "C06": [
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "plan_change"
+      },
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "plan_change"
+      }
+    ],
+    "C07": [
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "compare"
+      },
+      {
+        "topic": "cancel",
+        "goal": "compare"
+      }
+    ],
+    "C08": [
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "explain"
+      },
+      {
+        "topic": "cancel",
+        "goal": "explain"
+      },
+      {
+        "topic": "cancel",
+        "goal": "proceed"
+      }
+    ],
+    "C09": [
+      {
+        "topic": "outage",
+        "goal": "status"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "outage",
+        "goal": "next"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      },
+      {
+        "topic": "cancel",
+        "goal": "compare"
+      }
+    ],
+    "C10": [
+      {
+        "topic": "billing",
+        "goal": "account"
+      },
+      {
+        "topic": "billing",
+        "goal": "explain"
+      },
+      {
+        "topic": "billing",
+        "goal": "compare_self"
+      },
+      {
+        "topic": "billing",
+        "goal": "plan_change"
+      },
+      {
+        "topic": "cancel",
+        "goal": "lookup"
+      }
+    ]
+  }
+}

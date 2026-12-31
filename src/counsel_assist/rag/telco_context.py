@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel, Field
 
-from .outage_progress import OutageProgress, update_outage_progress
+from .outage_progress import OutageProgress, device_check_only, update_outage_progress
 from .reported_facts import BILL_ITEM, MonthDay, ReportedFacts
 from .service_progress import (
     Channel, ServiceProgress, Step, account_scopes, condition_fields, observe_clause, report_clauses,
@@ -209,6 +209,9 @@ def _scheduled_date(text: str) -> str | None:
 class TelcoContext(BaseModel):
     topic: str = "unknown"
     previous_topic: str = "unknown"
+    # Last substantive request, independent of partial ASR and formatting turns.
+    request_goal: str | None = None
+    request_text: str = ""
     topic_history: dict[str, list[str]] = Field(default_factory=dict)
     scope: dict[str, str] = Field(default_factory=dict)
     billing_period: str | None = None
@@ -385,7 +388,7 @@ def update_work(context: TelcoContext, text: str, topic: str, channel: Channel) 
             if _LOOKUP.search(clause):
                 context.lookup_only = True
                 context.work.reports.pop("consent", None)
-        if active == "outage":
+        if active == "outage" and (not device_check_only(clause) or _ONGOING.search(clause)):
             location = _location(clause)
             if location and location != context.outage_location:
                 context.work.reports.pop("notice", None)

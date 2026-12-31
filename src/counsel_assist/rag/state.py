@@ -24,6 +24,16 @@ def state_for_reading(state: ConversationState, text: str) -> tuple[Conversation
     return ConversationState(session_id=state.session_id, tenant_id=state.tenant_id), text[start:]
 
 
+def _format_only(text: str, previous: TelcoContext) -> bool:
+    return bool(
+        previous.request_goal and not previous.work.closed and BRIEF_REQUEST.search(text)
+        and not (requests_other_provider(text) or requests_contact_change(text))
+        and not (asks_about_access(text) or prioritizes_topic(text, previous.topic))
+        and "?" not in text and "？" not in text
+        and not any(topic != "unknown" for topic, _ in topic_evidence_clauses(text))
+    )
+
+
 def _support_reading(
     text: str,
     stated_topic: str,
@@ -37,11 +47,14 @@ def _support_reading(
     if reading is None:
         return reading
     mentioned = {topic for topic, _ in topic_evidence_clauses(text)}
+    # Status is meaningful only in the workflow that received the request.
+    # Do not start an unrelated incident for an elliptical application query.
     if (
-        previous.topic in _DEFAULT_CUSTOMER_GOAL
-        and not (mentioned - {"unknown"}) and BRIEF_REQUEST.search(text)
+        previous.topic == "cancel" and not previous.work.closed
+        and stated_topic == "unknown" and reading.topic == "outage" and reading.goal == "status"
+        and "outage" not in mentioned and not has_incident_subject(text)
     ):
-        return TelcoTurnReading(topic=previous.topic, goal=_DEFAULT_CUSTOMER_GOAL[previous.topic])
+        return TelcoTurnReading(topic="cancel", goal="proceed")
     if stated_topic == "billing" and asks_about_access(text):
         return TelcoTurnReading(topic="billing", goal="access")
     if reading.topic == "unknown" and stated_topic in _DEFAULT_CUSTOMER_GOAL:
@@ -121,20 +134,27 @@ class ConversationStateBuilder:
         else:
             previous = state.telco_context or TelcoContext()
             stated_topic = current_topic(turn.text, previous)
+            reformat = turn.final and stated_topic == previous.topic and _format_only(turn.text, previous)
             state.telco_reading = (
                 _support_reading(turn.text, stated_topic, reading, previous)
                 if turn.final
                 else None
             )
+            if reformat and previous.request_goal:
+                # Carry only the purpose, never an operation report or permission.
+                state.telco_reading = TelcoTurnReading(topic=previous.topic, goal=previous.request_goal)
             topic = state.telco_reading.topic if state.telco_reading else stated_topic
             state.telco_context = (
                 update_context(previous, turn.text, topic, state.telco_reading)
                 if turn.final
                 else previous
             )
-            if state.telco_reading is not None and topic != "unknown":
-                goal = resolve_goal(state.telco_context, turn.text, state.telco_reading.goal)
-                if goal != state.telco_reading.goal:
+            if turn.final and not reformat:
+                proposed = state.telco_reading.goal if state.telco_reading else None
+                goal = resolve_goal(state.telco_context, turn.text, proposed) if topic != "unknown" else None
+                state.telco_context.request_goal = goal
+                state.telco_context.request_text = turn.text[-480:] if goal else ""
+                if goal and state.telco_reading is not None and goal != proposed:
                     state.telco_reading = state.telco_reading.model_copy(update={"goal": goal})
             state.intent = topic
             state.intent_candidates = {topic: 1.0} if topic != "unknown" else {}

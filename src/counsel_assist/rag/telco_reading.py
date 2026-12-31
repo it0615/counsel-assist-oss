@@ -39,6 +39,33 @@ GOALS = {
     },
 }
 
+# Short wire identifiers are independent of the topic vocabulary. The
+# canonical names remain unchanged in stored session events.
+PURPOSES = {
+    "B0": "billing.account",
+    "B1": "billing.compare_account",
+    "B2": "billing.difference",
+    "B3": "billing.explain",
+    "B4": "billing.compare_self",
+    "B5": "billing.plan_change",
+    "B6": "billing.usage",
+    "B7": "billing.access",
+    "C0": "cancel.lookup",
+    "C1": "cancel.explain",
+    "C2": "cancel.compare",
+    "C3": "cancel.proceed",
+    "C4": "cancel.schedule",
+    "D0": "outage.next",
+    "D1": "outage.status",
+    "D2": "outage.details",
+    "D3": "outage.recap",
+    "D4": "outage.settings",
+    "D5": "outage.recurrence",
+    "X0": "unknown.clarify",
+}
+
+
+# Legacy model responses from deployments using earlier prompts.
 TURN_LABELS = {
     "요금": ("billing", "account"),
     "청구비교": ("billing", "compare_account"),
@@ -148,7 +175,12 @@ def decode_turn_reading(payload: object, text: str) -> TelcoTurnReading | None:
     """Map a short, closed-set model label to the canonical event representation."""
     if isinstance(payload, dict) and payload.keys() == {"goal"}:
         label = payload["goal"]
-        if not isinstance(label, str) or label not in TURN_LABELS:
+        if not isinstance(label, str):
+            return None
+        if label in PURPOSES:
+            topic, goal = PURPOSES[label].split(".", 1)
+            return TelcoTurnReading(topic=topic, goal=goal)
+        if label not in TURN_LABELS:
             return None
         topic, goal = TURN_LABELS[label]
         return TelcoTurnReading(topic=topic, goal=goal)

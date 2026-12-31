@@ -157,10 +157,31 @@ _ALL_TERMS = re.compile(
     r"해지\s*(?:조건|상세|내역|정보|약정\s*조건)|해지에?\s*필요한\s*항목"
 )
 _NOTICE = re.compile(
-    r"(?:공식|장애|지역|통신사|공개|망)\s*공지|(?:장애|지역)\s*안내|공지(?:는|를|도|까지|가|사항)"
+    r"공지(?:사항)?|(?:장애|지역)\s*안내"
+    r"|(?:지역|일대)(?:의)?\s*(?:망\s*)?(?:장애|이상)(?:\s*(?:여부|공지(?:사항)?|안내))?"
+)
+_AREA_RESULT = re.compile(
+    r"(?:지역|일대)(?:에(?:서)?|쪽)?(?:은|는|도)?\s*(?:망\s*)?(?:장애|이상|문제)(?:이|가|은|는)?\s*"
+    r"없(?:었)?다고\s*(?:하셨|했|안내\s*받았|들었|전해\s*들었|확인됐)"
 )
 _NOTICE_RESULT = re.compile(
-    r"(?:공지|안내)(?:에|는|가|에는|도)?.{0,32}(?:없(?:었|네요|어요|습니다)|올라왔|게시됐)"
+    r"^(?:에(?:서)?|상)?(?:는|가|도|은|이)?\s*"
+    # A location or product may qualify the subject of a negative result.
+    # Keep the subject mandatory with a qualifier so that missing access,
+    # evidence or a failed search never counts as a completed check.
+    r"(?:(?:이상|문제|장애|특이\s*사항|올라온\s*(?:것|게|건)|"
+    r"[^,.!?]{0,36}?(?:안내|게시물|공지사항|공고))(?:이|가|은|는)?\s*)?"
+    r"(?:없(?:었)?(?:고요?|네요|어요|습니다|는데|더라고요|음)|(?:올라왔|게시됐)(?:어요|습니다|네요|고|는데))"
+    r"(?=$|[\s,.!])"
+)
+_NOTICE_CHECK = re.compile(
+    r"^(?:를|는|도|까지|을|은|만)?\s*(?:(?:직접|이미|방금|다시|먼저|다)\s*)*"
+    r"(?=확인|조회|점검|검토|찾아|살펴|열어|봤|보았|완료|마쳤|끝냈)"
+)
+_JOINT_CHECK = re.compile(
+    r"^(?:확인|조회|점검)\s*(?:이랑|랑|과|와|및|,)\s*"
+    r"(?:(?:단말|휴대폰|기기)\s*)?(?:재부팅|재시작|(?:네트워크\s*)?설정\s*(?:초기화|점검|확인))"
+    r"(?:을|를|까지|도)?\s*(?:(?:같이|모두|다|이미)\s*)?(?:했|마쳤|끝냈|완료했)"
 )
 _READOUT = re.compile(
     r"안내|설명|고지|전달|읽어\s*(?:드렸|줬)|말씀|알려\s*(?:드렸|줬)"
@@ -285,6 +306,39 @@ def _outcome(fragment: str) -> bool | None:
     return True
 
 
+def _notice_outcome(clause: str) -> bool | None:
+    """A reported local incident check says nothing about live network status."""
+    if clause.endswith("?") or _RETRACTION.search(clause) or _UNCERTAIN.search(clause):
+        return None
+    if re.search(r"다면|라면|(?:셨|었|았|봤|쳤)(?:으면|는지|나요|습니까)|없으면", clause):
+        return None
+    if re.search(r"(?:했다|하셨다|들었다|받았다|됐다는|했다는)\s*(?:는\s*)?(?:건|게|것은|말이?)\s*아니", clause):
+        return False
+    if _AREA_RESULT.search(clause):
+        return True
+    notice = _NOTICE.search(clause)
+    if not notice:
+        return None
+    tail = clause[notice.end():].strip().rstrip(".!")
+    # Bind the predicate to the notice. A missing record or a failed attempt
+    # to access the notice is not a report of an empty list.
+    if _NOTICE_RESULT.match(tail):
+        return True
+    if _NEGATIVE.search(tail) or re.search(r"확인할\s*수\s*없", tail):
+        return False
+    check = _NOTICE_CHECK.match(tail)
+    if not check or re.search(r"요청|예정|부탁|한다고|한\s*건\s*아니", tail):
+        return None
+    predicate = tail[check.end():]
+    if _JOINT_CHECK.match(predicate):
+        return True
+    if not _FINISHED.match(predicate) and not re.match(
+        r"(?:확인|조회|점검|검토)(?:을|를|은|는|도|까지)?\s*(?:완료|마쳤|끝냈)", predicate
+    ):
+        return None
+    return _outcome(predicate)
+
+
 def _lookup_outcome(conditions: str, explained: bool | None) -> bool | None:
     """Use the lookup predicate independently of a later readout."""
     if _QUERY_AND_READOUT.search(conditions) and explained is not None:
@@ -375,16 +429,10 @@ def observe_clause(
             work.reports.pop("identity", None)
         return
 
-    if topic == "outage" and _NOTICE.search(clause) and (
+    if topic == "outage" and (
         not _OTHER.search(clause) or re.search(r"(?:앱|홈페이지|웹사이트)(?:에서|에서는|에선)", clause)
     ):
-        result = _outcome(clause)
-        if (
-            result is None
-            and _NOTICE_RESULT.search(clause)
-            and not clause.endswith("?")
-        ):
-            result = True
+        result = _notice_outcome(clause)
         if result is not None:
             work.record("notice", result, channel)
 

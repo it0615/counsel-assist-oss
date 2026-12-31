@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import re
 
-from .telco_context import TelcoContext
-from .telco_focus import asks_about_access
+from .reported_facts import ReportedFacts
+from .telco_context import TelcoContext, _outage_resolution
+from .telco_focus import _OUTAGE_HYPOTHESIS, asks_about_access
 
 _DATA_USAGE = re.compile(
     r"데이터.{0,8}(?:사용량|이용량|한도|용량|소진|초과|잔여량|다\s*써)"
@@ -18,7 +19,7 @@ _PLAN_CHANGE = re.compile(
 _BILLING_COMPARISON = re.compile(
     r"비교|차이|대조|두\s*(?:달|기간|청구서|명세서|고지서|장)|(?:지난\s*달|전월|\d{1,2}월)\s*(?:대비|보다|과|랑|하고)"
     r"|(?:지난\s*달|전월).{0,12}(?:같은|달라|다른|늘|줄|높|더|많|적)"
-    r"|(?:지난\s*달|전월).{0,32}(?:이번\s*달|당월)|(?:어느\s*쪽|어떤\s*항목).{0,12}(?:올랐|늘었|달라졌)"
+    r"|(?:어느\s*쪽|어떤\s*항목).{0,12}(?:올랐|늘었|달라졌)"
     r"|(?:평소|보통)\s*(?:와|랑|하고|과|에\s*비해)\s*(?:같|다르|달라|비교|차이)"
 )
 _SELF_SERVICE = re.compile(
@@ -70,23 +71,27 @@ _OUTAGE_RECORD = re.compile(r"(?:무엇|뭘|어떤|어떻게|따로|별도|구�
 _OUTAGE_LOCATION_REQUEST = re.compile(
     r"(?:위치|장소|시간대|구\s*정도|동\s*이름|주소).{0,14}(?:드리면|알려|말씀|말하면|필요|있어야|어디까지)"
 )
-_OUTAGE_RECURS = re.compile(
-    r"(?:다시|또|재차).{0,16}(?:끊기|안\s*되|발생하|생기|안\s*보내지)(?:면|는\s*경우)|재발"
-)
-
 DIFFERENCE_REQUEST = re.compile(
     r"차액(?!\s*(?:은|이|도)?\s*(?:알겠|됐|말했|들었|확인했|나중))"
     r"|차이(?:가|는|를)?\s*(?:얼마|어떻|계산|구해|알려|만|나[요죠])"
     r"|얼마나\s*(?:더|덜|올랐|오른|내렸|줄었)|계산|뺀\s*값"
 )
 _SETTINGS_EFFECT = re.compile(
-    r"(?:초기화|재설정|설정).{0,60}(?:지워|삭제|사라|영향|없어|없애|초기화되나요|비밀번호|뭐가\s*달라)"
+    r"(?:초기화|재설정|설정).{0,60}(?:지워|삭제|사라|영향|없어지|없애|초기화되나요|비밀번호|뭐가\s*달라)"
 )
 _NOTICE_QUESTION = re.compile(
     r"(?:공지|장애)(?:가|는|이|도|로|에|에는)?\s*(?:있나요|있어요|났나요|난\s*건가요|올라온\s*게\s*있|게시됐|접수됐|조회\s*가능)"
-    r"|(?:공지|장애)(?:가|는|이)?\s*(?:올라왔나요|올라왔는지|있는지|났는지|먼저\s*확인)"
+    r"|(?:공지|장애)(?:가|는|이)?\s*(?:올라왔나요|먼저\s*확인)"
     r"|(?:공지|장애)부터\s*확인"
 )
+
+
+def asks_for_exemption_evidence(question: str) -> bool:
+    """A request for an authority or supporting evidence needs a policy check."""
+    return bool(
+        re.search(r"면제|반환금|위약금", question)
+        and re.search(r"누구|원문|근거|증빙|사유.{0,16}(?:부서|담당)", question)
+    )
 
 
 def resolve_goal(
@@ -94,7 +99,7 @@ def resolve_goal(
 ) -> str | None:
     """Prefer an explicit purpose over a broad label. Never infer completion here."""
     if context.topic == "billing":
-        if DIFFERENCE_REQUEST.search(question) and context.reported.difference():
+        if DIFFERENCE_REQUEST.search(question) and (goal == "difference" or context.reported.difference()):
             return "difference"
         if goal == "difference":
             goal = "account"
@@ -126,6 +131,13 @@ def resolve_goal(
         ):
             return "account"
         if goal in {"account", None}:
+            # Two time references can describe a single entitlement. Confirm
+            # comparable amounts in this utterance rather than old account data.
+            if context.reported.difference():
+                supplied = ReportedFacts()
+                supplied.observe(question, "billing")
+                if supplied.difference():
+                    return "compare_account"
             previous = context.topic_history.get("billing", [])[-3:-1]
             if _BILLING_COMPARISON.search(question) or (
                 "차액" in question and context.work.closed
@@ -143,21 +155,29 @@ def resolve_goal(
             return "explain"
         if context.work.cancellation_paused:
             return "proceed"
+        if goal == "explain" and asks_for_exemption_evidence(question):
+            return "lookup"
         if _CANCEL_COMPARISON.search(question):
             return "compare"
     elif context.topic == "outage":
+        if _OUTAGE_HYPOTHESIS.search(question):
+            return "next"
         if _STATUS_LOOKUP.search(question) or _NOTICE_QUESTION.search(question):
             return "status"
-        if context.outage_resolved is True and not _SETTINGS_EFFECT.search(question):
-            return "recurrence"
-        if _OUTAGE_RECURS.search(question) or re.search(r"(?:다음에|다음번에|또)\s*(?:이러면|그러면|그러는\s*경우)", question):
-            return "recurrence"
-        if _OUTAGE_RECORD.search(question) or _OUTAGE_LOCATION_REQUEST.search(question):
+        if goal in {"next", "status", None} and (
+            _OUTAGE_RECORD.search(question) or _OUTAGE_LOCATION_REQUEST.search(question)
+        ):
             return "details"
         if _SETTINGS_EFFECT.search(question):
             return "settings"
         if re.search(r"(?:어느|어떤).{0,8}(?:폰|단말|기기).{0,8}(?:이었|였|인가|인지)", question):
             return "recap"
-        if goal == "status" and context.work.reports.get("notice") and not context.work.done("notice"):
-            return "next"
+        # A hypothetical failure after troubleshooting does not imply recovery.
+        if goal in {"next", "recurrence", None}:
+            if context.outage_resolved is True:
+                return "recurrence"
+            # A past failure stays on record. Only a current symptom report
+            # can contradict a request to plan for a future incident.
+            if goal == "recurrence" and _outage_resolution(question) is False:
+                return "next"
     return goal

@@ -51,6 +51,47 @@ def state():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("review", "expected", "status"),
+    [
+        ('{"goal":"D2"}', "details", "accepted"),
+        ('{"goal":"B0"}', "next", "invalid"),
+        ('{"goal":"D1","verified":true}', "next", "invalid"),
+    ],
+)
+async def test_incident_review_is_scoped_and_separate_from_json_retries(
+    generation_requests, review, expected, status,
+):
+    contents = iter(['{"goal":"D0"}', review])
+
+    async def respond(request):
+        return httpx.Response(200, json=completion(next(contents)))
+
+    requests = generation_requests(respond)
+    result = await generator().interpret_customer_turn(state(), "통화가 안 될 때 무슨 내용을 남기죠?")
+    assert result["goal"] == expected and result["topic"] == "outage"
+    meta = result["_generation_meta"]
+    assert meta["refinement"] == status
+    assert meta["model_calls"] == len(requests) == 2
+    assert meta["generation_attempts"] == 1
+    assert meta["prompt_tokens"] == 24 and meta["completion_tokens"] == 12
+    assert result["reports"] == []
+
+
+@pytest.mark.asyncio
+async def test_review_failure_preserves_primary_choice(generation_requests):
+    async def respond(request):
+        if len(requests) == 1:
+            return httpx.Response(200, json=completion('{"goal":"D0"}'))
+        raise httpx.ReadTimeout("review offline")
+
+    requests = generation_requests(respond)
+    result = await generator().interpret_customer_turn(state(), "데이터가 자꾸 끊겨요.")
+    assert result["goal"] == "next" and result["_generation_meta"]["refinement"] == "unavailable"
+    assert len(requests) == 2
+
+
+@pytest.mark.asyncio
 async def test_short_turn_classification_returns_a_canonical_reading(generation_requests):
     async def respond(request):
         return httpx.Response(200, json=completion('{"goal":"해지절차"}'))
